@@ -3,4 +3,4 @@ Allow: /
 Disallow: /thanks.html
 Disallow: /404.html
 
-Sitemap: https://wiwentrack.ru/sitemap.xml
+Sitemap: https://wiwentrack.github.io/sitemap.xml

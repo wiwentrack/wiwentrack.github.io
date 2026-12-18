@@ -59,4 +59,4 @@ python3 serve.py
 19. 3D-модели (three.js)
 20. Анимированные картинки, бегущая строка, FAQ, маска телефона, анти-спам, модальное окно, кнопка «наверх»
 
-Домен в мета-тегах, `robots.txt` и `sitemap.xml`: https://wiwentrack.ru
+Адрес в мета-тегах, `robots.txt`, `sitemap.xml` и на превью для соцсетей: https://wiwentrack.github.io. Когда подключите домен wiwentrack.ru, его нужно поставить туда вместо github.io.
