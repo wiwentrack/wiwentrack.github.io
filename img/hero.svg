@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" role="img" aria-labelledby="t"><title id="t">Баннер, карточка товара и видео</title>
+<defs><linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2a20"/><stop offset="1" stop-color="#7a0300"/></linearGradient>
+<radialGradient id="r" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e10600" stop-opacity=".5"/><stop offset="1" stop-color="#e10600" stop-opacity="0"/></radialGradient></defs>
+<circle cx="240" cy="240" r="230" fill="url(#r)"><animate attributeName="opacity" values=".7;1;.7" dur="4s" repeatCount="indefinite"/></circle>
+<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0" dur="3s" repeatCount="indefinite"/>
+<rect x="40" y="140" width="130" height="180" rx="12" fill="#1a1a1d" stroke="#2c2c31"/><rect x="85" y="170" width="40" height="90" rx="12" fill="url(#red)"/>
+<rect x="56" y="276" width="70" height="8" rx="4" fill="#ffffff88"/><rect x="56" y="292" width="54" height="14" rx="7" fill="#e10600"/></g>
+<g><animateTransform attributeName="transform" type="translate" values="0 0;0 10;0 0" dur="3.4s" repeatCount="indefinite"/>
+<rect x="150" y="190" width="200" height="120" rx="12" fill="#0d0d0f" stroke="#2c2c31"/><circle cx="250" cy="245" r="24" fill="#e10600"/><path d="M243 233 l18 12 l-18 12z" fill="#fff"/>
+<rect x="166" y="290" width="168" height="5" rx="2.5" fill="#333"/><rect x="166" y="290" width="0" height="5" rx="2.5" fill="#e10600"><animate attributeName="width" values="0;168" dur="4s" repeatCount="indefinite"/></rect></g>
+<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="2.8s" repeatCount="indefinite"/>
+<rect x="310" y="130" width="140" height="140" rx="12" fill="url(#red)"/><text x="326" y="200" font-family="Arial Black, Arial, sans-serif" font-size="38" fill="#fff">-30%</text>
+<rect x="326" y="220" width="80" height="26" rx="13" fill="#fff"/><text x="366" y="238" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="11" fill="#e10600">КУПИТЬ</text></g>
+</svg>

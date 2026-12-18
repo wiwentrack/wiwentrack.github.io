@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t"><title id="t">Анимация: ключевые кадры и траектория движения</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c0000"/><stop offset="1" stop-color="#070707"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e10600" stop-opacity=".55"/><stop offset="1" stop-color="#e10600" stop-opacity="0"/></radialGradient>
+<linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2a20"/><stop offset="1" stop-color="#7a0300"/></linearGradient>
+</defs>
+<rect width="640" height="400" fill="url(#bg)"/>
+<g stroke="#ffffff0b"><line x1="0" y1="50" x2="640" y2="50"/><line x1="0" y1="100" x2="640" y2="100"/><line x1="0" y1="150" x2="640" y2="150"/><line x1="0" y1="200" x2="640" y2="200"/><line x1="0" y1="250" x2="640" y2="250"/><line x1="0" y1="300" x2="640" y2="300"/><line x1="0" y1="350" x2="640" y2="350"/></g>
+<circle cx="520" cy="300" r="220" fill="url(#glow)"><animate attributeName="r" values="200;240;200" dur="5s" repeatCount="indefinite"/></circle>
+
+<path id="mp" d="M110 230 C 200 90, 320 260, 420 130 S 540 120, 560 200" fill="none" stroke="#ffffff33" stroke-width="2" stroke-dasharray="6 7"/>
+<g><animateMotion dur="4s" repeatCount="indefinite" rotate="auto"><mpath href="#mp"/></animateMotion>
+<rect x="-22" y="-22" width="44" height="44" rx="10" fill="#e10600"><animate attributeName="rx" values="10;22;10" dur="4s" repeatCount="indefinite"/></rect></g>
+<rect x="90" y="300" width="480" height="70" rx="10" fill="#111113" stroke="#2a2a2e"/>
+<line x1="100" y1="333" x2="560" y2="333" stroke="#2a2a2e"/>
+<path d="M150 318 l7 7 l-7 7 l-7 -7z" fill="#fff"/><path d="M260 318 l7 7 l-7 7 l-7 -7z" fill="#e10600"/><path d="M390 318 l7 7 l-7 7 l-7 -7z" fill="#fff"/><path d="M510 318 l7 7 l-7 7 l-7 -7z" fill="#e10600"/><path d="M200 348 l7 7 l-7 7 l-7 -7z" fill="#fff"/><path d="M330 348 l7 7 l-7 7 l-7 -7z" fill="#e10600"/><path d="M470 348 l7 7 l-7 7 l-7 -7z" fill="#fff"/>
+<line y1="296" y2="374" stroke="#fff" stroke-width="2"><animate attributeName="x1" values="100;560" dur="4s" repeatCount="indefinite"/><animate attributeName="x2" values="100;560" dur="4s" repeatCount="indefinite"/></line>
+<path d="M-7 0 h14 l-7 9z" fill="#fff"><animateTransform attributeName="transform" type="translate" values="100 288;560 288" dur="4s" repeatCount="indefinite"/></path>
+<text x="36" y="52" fill="#a3a3a8" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="2">МОУШН-ДИЗАЙН</text>
+<rect x="490" y="28" width="118" height="34" rx="17" fill="#e10600"/><text x="549" y="51" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-weight="700" font-size="14" letter-spacing="1">WIWENTRACK</text>
+</svg>
