@@ -252,6 +252,12 @@ def big_links():
     rows = [(YT, "YouTube", "@wiwentrack_money"), (TG_CH, "Telegram-канал", "@wiwentrack_money"), (TG_DM, "Переговоры", "@wiwentrack")]
     return '<div class="big-links">' + "".join(f'<a class="big-link rv" href="{u}" target="_blank" rel="noopener"><b>{t}</b><span>{h}</span>{ico("out")}</a>' for u, t, h in rows) + '</div>'
 
+def qr_card():
+    return f'''<figure class="qr rv">
+  <a href="{TG_DM}" target="_blank" rel="noopener" aria-label="Открыть чат @wiwentrack в Telegram"><img src="img/qr-telegram.svg" alt="QR-код: чат Telegram @wiwentrack для переговоров" width="200" height="200" loading="lazy" decoding="async"></a>
+  <figcaption><b>Наведите камеру телефона</b>и сразу откроется чат <a href="{TG_DM}" target="_blank" rel="noopener">@wiwentrack</a></figcaption>
+</figure>'''
+
 def case_card(c, big=False):
     img, title, tags, task, sol, out, cap = c
     return f'''<article class="case rv">
@@ -397,10 +403,10 @@ index = head("Wiwentrack — дизайн рекламных баннеров, �
     </div>
   </section>
 
-  <section class="sec on-red" aria-labelledby="links-title">
+  <section class="sec on-ink" aria-labelledby="links-title">
     <div class="wrap">
-      <div class="sec__head"><h2 id="links-title">Где меня <em>найти</em></h2><p>Все ссылки официальные — пишите напрямую.</p></div>
-      {big_links()}
+      <div class="sec__head"><h2 id="links-title">Где меня <em>найти</em></h2><p class="muted">Все ссылки официальные — пишите напрямую.</p></div>
+      <div class="links-grid">{big_links()}{qr_card()}</div>
     </div>
   </section>
 
@@ -419,7 +425,7 @@ index = head("Wiwentrack — дизайн рекламных баннеров, �
     </div>
   </section>
 
-  <section class="sec on-red" id="order" aria-labelledby="order-title">
+  <section class="sec on-paper" id="order" aria-labelledby="order-title">
     {order_block("main", "f").replace("<h2>", '<h2 id="order-title">', 1)}
   </section>
 </main>
@@ -436,10 +442,10 @@ write("cases.html", head("Кейсы Wiwentrack — рекламные банн�
 <main id="main">
   {page_hero(cr, "Кейсы <em>и форматы</em>", "Какие задачи решают баннеры, карточки товаров и анимация — и что вы получаете на выходе.")}
   <section class="on-ink" style="padding-bottom:40px"><div class="wrap">{"".join(case_full(c) for c in CASES)}</div></section>
-  <section class="sec on-red center"><div class="wrap">
+  <section class="sec on-paper center"><div class="wrap">
     <h2>Нужен такой же <em>дизайн?</em></h2>
     <p class="lead">Расскажите о задаче — предложу формат и отвечу в течение двух часов.</p>
-    <div class="btns"><a class="btn" href="index.html#order" data-open-modal="cases">Заказать дизайн {ico("arrow")}</a><a class="btn btn--light" href="{TG_DM}" target="_blank" rel="noopener">Написать в Telegram</a></div>
+    <div class="btns"><a class="btn btn--red" href="index.html#order" data-open-modal="cases">Заказать дизайн {ico("arrow")}</a><a class="btn" href="{TG_DM}" target="_blank" rel="noopener">Написать в Telegram</a></div>
   </div></section>
 </main>
 ''' + tail())
@@ -463,8 +469,8 @@ write("contacts.html", head("Контакты Wiwentrack — заказать б
       "contacts.html", crumbs=cr, ld=[contact_ld]) + header("contacts") + f'''
 <main id="main">
   {page_hero(cr, "Свяжитесь <em>со мной</em>", "Задачу, сроки и стоимость обсуждаем в Telegram. Отвечаю в течение двух часов.")}
-  <section class="sec on-paper"><div class="wrap">{big_links()}</div></section>
-  <section class="sec on-red" id="order">{order_block("contacts", "c", "Или оставьте <em>заявку</em>")}</section>
+  <section class="sec on-ink"><div class="wrap links-grid">{big_links()}{qr_card()}</div></section>
+  <section class="sec on-paper" id="order">{order_block("contacts", "c", "Или оставьте <em>заявку</em>")}</section>
 </main>
 ''' + tail())
 

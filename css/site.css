@@ -232,6 +232,22 @@ p { margin: 0 0 1em; }
 .big-link:hover b { font-style: italic; }
 .big-link:hover svg { transform: rotate(-45deg); }
 
+/* Большие ссылки на тёмном фоне */
+.on-ink .big-links { border-top-color: var(--white); }
+.on-ink .big-link { border-bottom-color: var(--line-d); }
+.on-ink .big-link span { color: #ffffffa6; }
+.on-ink .big-link:hover b, .on-ink .big-link:hover svg { color: var(--red); }
+
+/* QR-код на чат для переговоров */
+.links-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(40px, 6vw, 90px); align-items: center; }
+.qr { margin: 0; width: 220px; }
+.qr > a { display: block; background: var(--white); padding: 14px; box-shadow: 10px 10px 0 var(--red); transition: transform .25s, box-shadow .25s; }
+.qr > a:hover { transform: translate(-3px, -3px); box-shadow: 13px 13px 0 var(--red); }
+.qr img { width: 100%; height: auto; image-rendering: pixelated; }
+.qr figcaption { margin-top: 22px; font-size: .9rem; color: #ffffffb3; }
+.qr figcaption b { display: block; color: var(--white); margin-bottom: 2px; }
+.qr figcaption a { color: var(--white); font-weight: 800; }
+
 /* ---------- Отзывы ---------- */
 .reviews { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
 .review { border-top: 2px solid var(--ink); padding-top: 22px; display: flex; flex-direction: column; gap: 14px; }
@@ -365,6 +381,7 @@ p { margin: 0 0 1em; }
   .poster__side { text-align: left; }
   .poster__top { display: none; }
   .showroom, .answer, .faq-grid, .order, .case-full { grid-template-columns: 1fr; }
+  .links-grid { grid-template-columns: 1fr; justify-items: start; }
   .case-full:nth-child(even) figure { order: 0; }
   .cases { grid-template-columns: 1fr; }
   .cases > .case:first-child { grid-row: auto; }
@@ -377,6 +394,8 @@ p { margin: 0 0 1em; }
 }
 @media (max-width: 640px) {
   body { padding-bottom: 76px; font-size: 16px; }
+  .links-grid { grid-template-columns: 1fr; }
+  .qr { display: none; }
   .steps { grid-template-columns: 1fr; }
   .specs div { grid-template-columns: 1fr; gap: 2px; }
   .footer__grid { grid-template-columns: 1fr; }
