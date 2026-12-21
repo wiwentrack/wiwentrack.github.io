@@ -5,7 +5,7 @@ import json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://wiwentrack.github.io"  # когда подключите wiwentrack.ru, поставить его сюда
-TG_DM = "https://t.me/Your_death15"
+TG_DM = "https://t.me/wiwentrack"
 TG_CH = "https://t.me/wiwentrack_money"
 YT = "https://www.youtube.com/@wiwentrack_money"
 TODAY = "2026-12-21"
@@ -41,7 +41,7 @@ SERVICES = [
    "Слайды преимуществ, размеров и состава — по требованиям площадки", "Карточка товара для маркетплейса", "Заказать"),
   ("Анимационные <em>видео</em>", "Рекламные ролики, сторис и видеообложки для карточек: раскадровка, анимация, субтитры.",
    "MP4 под нужные соотношения сторон", "Анимационное видео", "Заказать"),
-  ("Всё в одном <em>стиле</em>", "Баннеры, карточки и видео по одному шаблону — чтобы бренд узнавали в ленте, в поиске и на витрине.",
+  ("Всё в одном <em>стиле</em>", "Баннеры, карточки и видео по одному шаблону — чтобы ваш бренд узнавали в ленте, в поиске и на витрине.",
    "Шаблон, единые шрифты и цвета, серия под линейку товаров", "Комплексное оформление", "Обсудить"),
 ]
 
@@ -90,11 +90,11 @@ SPECS = [
   ("Площадки", "Wildberries, Ozon, Яндекс Маркет, соцсети, рекламные сети"),
   ("Форматы файлов", "PNG, JPG, MP4, GIF, HTML5"),
   ("Правки", "количество оговариваем до старта"),
-  ("Связь", f'Telegram <a href="{TG_DM}" target="_blank" rel="noopener">@Your_death15</a>'),
+  ("Связь", f'Telegram <a href="{TG_DM}" target="_blank" rel="noopener">@wiwentrack</a>'),
 ]
 
 FAQ = [
-  ("Сколько стоит баннер, карточка или видео?", "Цена зависит от формата, объёма и сложности. Точную стоимость назову после короткого брифа — напишите @Your_death15 или оставьте заявку."),
+  ("Сколько стоит баннер, карточка или видео?", "Цена зависит от формата, объёма и сложности. Точную стоимость назову после короткого брифа — напишите @wiwentrack или оставьте заявку."),
   ("Какие сроки?", "Срок зависит от объёма работы. Называю его до старта и фиксирую в договорённости, чтобы вы могли планировать запуск."),
   ("Сколько правок входит в работу?", "Количество правок обговариваем заранее, до начала работы. Так обе стороны понимают объём и не бывает сюрпризов."),
   ("Делаете карточки под требования маркетплейсов?", "Да. Учитываю требования Wildberries, Ozon и других площадок к размерам, формату и содержанию слайдов."),
@@ -227,7 +227,7 @@ def footer():
         <li><a href="cases.html">Кейсы</a></li><li><a href="reviews.html">Отзывы</a></li><li><a href="contacts.html">Контакты</a></li></ul></div>
       <div><h4>Я в сети</h4><ul><li><a href="{YT}" target="_blank" rel="noopener">YouTube-канал</a></li>
         <li><a href="{TG_CH}" target="_blank" rel="noopener">Telegram-канал</a></li>
-        <li><a href="{TG_DM}" target="_blank" rel="noopener">Переговоры: @Your_death15</a></li></ul></div>
+        <li><a href="{TG_DM}" target="_blank" rel="noopener">Переговоры: @wiwentrack</a></li></ul></div>
       <div><h4>Связь</h4><ul><li>Отвечу за 2 часа</li><li><a href="index.html#order" data-open-modal="footer">Оставить заявку</a></li>
         <li><a href="privacy.html">Политика конфиденциальности</a></li></ul></div>
     </div>
@@ -249,7 +249,7 @@ def tail(with_modal=True):
 '''
 
 def big_links():
-    rows = [(YT, "YouTube", "@wiwentrack_money"), (TG_CH, "Telegram-канал", "@wiwentrack_money"), (TG_DM, "Переговоры", "@Your_death15")]
+    rows = [(YT, "YouTube", "@wiwentrack_money"), (TG_CH, "Telegram-канал", "@wiwentrack_money"), (TG_DM, "Переговоры", "@wiwentrack")]
     return '<div class="big-links">' + "".join(f'<a class="big-link rv" href="{u}" target="_blank" rel="noopener"><b>{t}</b><span>{h}</span>{ico("out")}</a>' for u, t, h in rows) + '</div>'
 
 def case_card(c, big=False):
@@ -288,7 +288,7 @@ def order_block(src, p, heading='Расскажите, <em>что нужно</em
     return f'''<div class="wrap order">
     <div>
       <h2>{heading}</h2>
-      <ul class="order__list"><li>Отвечу в течение 2 часов</li><li>Срок и стоимость назову до старта</li><li>Заявка придёт мне в Telegram — @Your_death15</li></ul>
+      <ul class="order__list"><li>Отвечу в течение 2 часов</li><li>Срок и стоимость назову до старта</li><li>Заявка придёт мне в Telegram — @wiwentrack</li></ul>
       <figure class="chat"><img src="img/chat.svg" alt="Анимация переписки в Telegram" width="360" height="460" loading="lazy" decoding="async">
         <figcaption>Так выглядит заявка у меня в Telegram</figcaption></figure>
     </div>
@@ -342,7 +342,7 @@ index = head("Wiwentrack — дизайн рекламных баннеров, �
           <a class="link" href="{TG_DM}" target="_blank" rel="noopener">Написать в Telegram {ico("out")}</a>
         </div>
       </div>
-      <div class="poster__side fade-up" style="--d:1.55s"><span>Переговоры и вопросы — напрямую</span><a class="poster__tg" href="{TG_DM}" target="_blank" rel="noopener">@Your_death15</a><span>отвечу в течение двух часов</span></div>
+      <div class="poster__side fade-up" style="--d:1.55s"><span>Переговоры и вопросы — напрямую</span><a class="poster__tg" href="{TG_DM}" target="_blank" rel="noopener">@wiwentrack</a><span>отвечу в течение двух часов</span></div>
     </div>
   </section>
   <div class="marquee" aria-hidden="true"><div class="marquee__row">{mq}{mq}</div></div>
@@ -459,7 +459,7 @@ write("reviews.html", head("Отзывы о Wiwentrack — дизайн банн
 cr = [("index.html", "Главная"), ("contacts.html", "Контакты")]
 contact_ld = {"@context": "https://schema.org", "@type": "ContactPage", "name": "Контакты Wiwentrack", "url": url_of("contacts.html")}
 write("contacts.html", head("Контакты Wiwentrack — заказать баннер, карточку товара или анимацию",
-      "Как заказать дизайн у Wiwentrack: пишите в Telegram @Your_death15 — обсудим задачу, сроки и стоимость. Ещё YouTube и Telegram-канал. Ответ за 2 часа.",
+      "Как заказать дизайн у Wiwentrack: пишите в Telegram @wiwentrack — обсудим задачу, сроки и стоимость. Ещё YouTube и Telegram-канал. Ответ за 2 часа.",
       "contacts.html", crumbs=cr, ld=[contact_ld]) + header("contacts") + f'''
 <main id="main">
   {page_hero(cr, "Свяжитесь <em>со мной</em>", "Задачу, сроки и стоимость обсуждаем в Telegram. Отвечаю в течение двух часов.")}
@@ -484,13 +484,13 @@ write("privacy.html", head("Политика конфиденциальност�
     <h2>3. Цели обработки</h2>
     <ul><li>Связаться с вами по заявке, обсудить задачу, сроки и стоимость.</li><li>Защищать Сайт от спама и злоупотреблений.</li></ul>
     <h2>4. Как передаются заявки</h2>
-    <p>Данные из формы передаются в мессенджер Telegram (Telegram FZ-LLC) в личные сообщения аккаунта <a href="{TG_DM}" target="_blank" rel="noopener">@Your_death15</a>. Сайт не использует cookie и сервисы веб-аналитики.</p>
+    <p>Данные из формы передаются в мессенджер Telegram (Telegram FZ-LLC) в личные сообщения аккаунта <a href="{TG_DM}" target="_blank" rel="noopener">@wiwentrack</a>. Сайт не использует cookie и сервисы веб-аналитики.</p>
     <h2>5. Передача третьим лицам</h2>
     <p>Мы не продаём и не передаём ваши данные третьим лицам, кроме случаев, предусмотренных законом, и сервисов, необходимых для работы Сайта (хостинг, мессенджер Telegram).</p>
     <h2>6. Хранение и защита</h2>
     <p>Данные хранятся не дольше, чем нужно для целей обработки, но не более 3 лет с момента последнего обращения. Мы принимаем организационные и технические меры для защиты данных от несанкционированного доступа.</p>
     <h2>7. Ваши права</h2>
-    <p>Вы вправе запросить сведения о своих данных, потребовать их уточнения или удаления и отозвать согласие на обработку. Для этого напишите в Telegram: <a href="{TG_DM}" target="_blank" rel="noopener">@Your_death15</a>.</p>
+    <p>Вы вправе запросить сведения о своих данных, потребовать их уточнения или удаления и отозвать согласие на обработку. Для этого напишите в Telegram: <a href="{TG_DM}" target="_blank" rel="noopener">@wiwentrack</a>.</p>
     <h2>8. Изменения политики</h2>
     <p>Мы можем обновлять эту политику. Актуальная редакция всегда доступна на этой странице.</p>
   </div></section>
@@ -510,10 +510,10 @@ write("thanks.html", head("Спасибо за заявку! — Wiwentrack",
     <h1 style="margin-top:18px">Спасибо<span data-thanks-name></span>.</h1>
     <p class="lead">Как только заявка придёт мне в Telegram, отвечу в течение двух часов.</p>
     <div class="tg-step" data-tg-fallback hidden>
-      <p><b>Последний шаг:</b> в Telegram открылся чат с @Your_death15 и готовым текстом заявки — нажмите «Отправить». Если чат не открылся, нажмите кнопку ниже.</p>
+      <p><b>Последний шаг:</b> в Telegram открылся чат с @wiwentrack и готовым текстом заявки — нажмите «Отправить». Если чат не открылся, нажмите кнопку ниже.</p>
       <a class="btn btn--red" href="{TG_DM}" data-tg-fallback-link target="_blank" rel="noopener">{ico("tg")} Отправить заявку в Telegram</a>
     </div>
-    <div class="btns"><a class="btn" href="{TG_DM}" target="_blank" rel="noopener">{ico("tg")} Написать @Your_death15</a><a class="btn btn--light" href="index.html">На главную</a></div>
+    <div class="btns"><a class="btn" href="{TG_DM}" target="_blank" rel="noopener">{ico("tg")} Написать @wiwentrack</a><a class="btn btn--light" href="index.html">На главную</a></div>
   </div></section>
   <section class="sec on-paper"><div class="wrap">
     <div class="sec__head"><h2>Пока <em>ждёте</em></h2></div>

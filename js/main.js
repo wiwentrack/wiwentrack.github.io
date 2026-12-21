@@ -5,7 +5,7 @@
   'use strict';
 
   var CONFIG = {
-    TG_USERNAME: 'Your_death15', // Telegram-аккаунт, в который приходят заявки
+    TG_USERNAME: 'wiwentrack', // Telegram-аккаунт, в который приходят заявки
     THANKS_URL: 'thanks.html'
   };
 
@@ -113,7 +113,7 @@
         store('ww_last_name', data.name || ''); store('ww_last_link', link); store('ww_sent', '1');
         var sb = form.querySelector('button[type="submit"]');
         if (sb) { sb.classList.add('is-busy'); sb.textContent = 'Открываю Telegram…'; }
-        window.open(link, '_blank', 'noopener'); // чат с @Your_death15 с готовым текстом
+        window.open(link, '_blank', 'noopener'); // чат с @wiwentrack с готовым текстом
         location.href = CONFIG.THANKS_URL;
       });
       form.querySelectorAll('input, select').forEach(function (el) {
