@@ -34,6 +34,7 @@ python3 serve.py
 | Стили | `css/site.css` |
 | Шрифты Playfair Display и Manrope (лицензия OFL) | `fonts/` |
 | Логотип без фона для первого экрана | `img/emblem.webp` |
+| QR-код на чат для переговоров (t.me/wiwentrack) | `img/qr-telegram.svg` ← `python3 _build/qr.py` (нужен `pip install segno`) |
 
 Адрес сайта в мета-тегах, `robots.txt` и `sitemap.xml`: https://wiwentrack.github.io (переменная `SITE` в `_build/build.py`).
 
