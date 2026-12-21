@@ -179,6 +179,9 @@ p { margin: 0 0 1em; }
 .answer__big { font: italic 400 clamp(7rem, 19vw, 16rem)/.8 var(--serif); letter-spacing: -.04em; white-space: nowrap; }
 .answer__big small { display: block; font: 800 .9rem/1 var(--sans); letter-spacing: .02em; margin-top: 22px; }
 .answer h2 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); }
+.sec--answer .answer__big { color: var(--red); }
+.sec--answer .answer__big small { color: var(--ink); }
+.sec--answer .specs div { border-bottom-color: var(--line-l); }
 .specs { margin: 26px 0 0; border-top: 2px solid var(--ink); }
 .specs div { display: grid; grid-template-columns: 200px 1fr; gap: 20px; padding: 14px 0; border-bottom: 1px solid #0e0d0d33; }
 .specs dt { font-weight: 800; }
