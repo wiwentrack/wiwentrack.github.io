@@ -1,0 +1,12 @@
+{
+  "name": "wiwentrack-scene3d",
+  "private": true,
+  "description": "3D-сцены сайта Wiwentrack. Сборка: npm install && npm run build",
+  "scripts": {
+    "build": "esbuild src/scene3d.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --loader:.jpg=dataurl --banner:js=\"/*! WIWENTRACK 3D. Включает three.js — MIT License, (c) 2010-2025 three.js authors, https://threejs.org */\" --outfile=../../js/scene3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.187.0"
+  }
+}

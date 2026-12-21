@@ -1,27 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t"><title id="t">Рекламный баннер в ленте соцсети</title>
 <defs>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c0000"/><stop offset="1" stop-color="#070707"/></linearGradient>
-<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e10600" stop-opacity=".55"/><stop offset="1" stop-color="#e10600" stop-opacity="0"/></radialGradient>
-<linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2a20"/><stop offset="1" stop-color="#7a0300"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#121215"/><stop offset="1" stop-color="#050506"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e10600" stop-opacity=".6"/><stop offset="1" stop-color="#e10600" stop-opacity="0"/></radialGradient>
+<linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2a1a"/><stop offset="1" stop-color="#6e0300"/></linearGradient>
+<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#d6d6dc"/><stop offset=".5" stop-color="#85858e"/><stop offset=".62" stop-color="#f2f2f5"/><stop offset="1" stop-color="#a9a9b1"/></linearGradient>
+<pattern id="kerb" width="48" height="12" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#e10600"/><rect x="24" width="24" height="12" fill="#f2f2f4"/>
+  <animateTransform attributeName="patternTransform" type="translate" values="0 0;48 0" dur="1.2s" repeatCount="indefinite"/></pattern>
+<pattern id="carbon" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#0d0d10"/><path d="M0 8L8 0" stroke="#ffffff08" stroke-width="2"/></pattern>
+<pattern id="check" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#f2f2f4"/><rect width="10" height="10" fill="#111"/><rect x="10" y="10" width="10" height="10" fill="#111"/></pattern>
 </defs>
-<rect width="640" height="400" fill="url(#bg)"/>
-<g stroke="#ffffff0b"><line x1="0" y1="50" x2="640" y2="50"/><line x1="0" y1="100" x2="640" y2="100"/><line x1="0" y1="150" x2="640" y2="150"/><line x1="0" y1="200" x2="640" y2="200"/><line x1="0" y1="250" x2="640" y2="250"/><line x1="0" y1="300" x2="640" y2="300"/><line x1="0" y1="350" x2="640" y2="350"/></g>
-<circle cx="520" cy="300" r="220" fill="url(#glow)"><animate attributeName="r" values="200;240;200" dur="5s" repeatCount="indefinite"/></circle>
+<rect width="640" height="400" fill="#171515"/>
 
-<g transform="translate(150 78)">
-  <rect width="340" height="300" rx="18" fill="#141416" stroke="#2a2a2e"/>
-  <circle cx="30" cy="30" r="14" fill="#333"/><rect x="52" y="22" width="110" height="9" rx="4.5" fill="#ffffff44"/><rect x="52" y="36" width="60" height="7" rx="3.5" fill="#ffffff22"/>
-  <rect x="16" y="58" width="308" height="190" rx="10" fill="url(#red)"/>
-  <g font-family="Arial Black, Arial, sans-serif" fill="#fff">
-    <text x="36" y="100" font-size="20">СКИДКА</text>
-    <text x="32" y="172" font-size="76">-30%<animate attributeName="font-size" values="76;82;76" dur="1.6s" repeatCount="indefinite"/></text>
-  </g>
-  <g><animateTransform attributeName="transform" type="scale" values="1;1;.92;1;1" keyTimes="0;.62;.7;.78;1" dur="4s" repeatCount="indefinite" additive="sum"/>
-    <rect x="36" y="196" width="130" height="38" rx="19" fill="#fff"/><text x="101" y="221" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="16" fill="#e10600">КУПИТЬ</text></g>
-  <rect x="16" y="262" width="80" height="9" rx="4.5" fill="#ffffff33"/><rect x="104" y="262" width="50" height="9" rx="4.5" fill="#ffffff22"/>
-  <g><animateTransform attributeName="transform" type="translate" values="300 300;110 218;110 218;300 300" keyTimes="0;.55;.8;1" dur="4s" repeatCount="indefinite"/><path d="M0 0 L0 26 L7 20 L12 31 L17 29 L12 18 L21 18 Z" fill="#fff" stroke="#111" stroke-width="1.5"/></g>
-  <circle cx="110" cy="218" r="6" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="r" values="6;6;34;34" keyTimes="0;.62;.8;1" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.61;.63;.8;1" dur="4s" repeatCount="indefinite"/></circle>
+<g transform="translate(150 74)">
+  <rect width="340" height="300" fill="url(#carbon)" stroke="#2a2a30"/>
+  <circle cx="28" cy="28" r="13" fill="#2c2c33"/><rect x="50" y="20" width="110" height="8" fill="#ffffff44"/><rect x="50" y="34" width="60" height="6" fill="#ffffff22"/>
+  <path d="M30 56 h294 l-14 190 h-294z" fill="url(#red)"/>
+  <g stroke="#ffffff22" stroke-width="5"><path d="M40 246 l60 -190"/><path d="M80 246 l60 -190"/><path d="M120 246 l60 -190"/><path d="M160 246 l60 -190"/><path d="M200 246 l60 -190"/><path d="M240 246 l60 -190"/><path d="M280 246 l60 -190"/></g>
+  <text x="44" y="96" font-family="Arial Black, Arial, sans-serif" font-size="18" fill="#fff">СКИДКА</text>
+  <text x="34" y="170" font-family="Arial Black, Arial, sans-serif" font-size="72" fill="url(#chrome)" transform="skewX(-10)">-30%<animate attributeName="opacity" values="1;.75;1" dur="1.4s" repeatCount="indefinite"/></text>
+  <g><animateTransform attributeName="transform" type="scale" values="1;1;.94;1;1" keyTimes="0;.6;.68;.76;1" dur="4s" repeatCount="indefinite" additive="sum"/>
+    <path d="M48 192 h130 l-10 36 h-130z" fill="#fff"/><text x="103" y="216" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="15" fill="#e10600">КУПИТЬ</text></g>
+  <rect x="16" y="262" width="80" height="8" fill="#ffffff33"/><rect x="104" y="262" width="50" height="8" fill="#ffffff22"/>
+  <g><animateTransform attributeName="transform" type="translate" values="300 300;112 212;112 212;300 300" keyTimes="0;.55;.8;1" dur="4s" repeatCount="indefinite"/><path d="M0 0 L0 26 L7 20 L12 31 L17 29 L12 18 L21 18 Z" fill="#fff" stroke="#111" stroke-width="1.5"/></g>
+  <circle cx="112" cy="212" r="6" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="r" values="6;6;36;36" keyTimes="0;.62;.8;1" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.61;.63;.8;1" dur="4s" repeatCount="indefinite"/></circle>
 </g>
-<text x="36" y="52" fill="#a3a3a8" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="2">БАННЕР · ТАРГЕТ</text>
-<rect x="490" y="28" width="118" height="34" rx="17" fill="#e10600"/><text x="549" y="51" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-weight="700" font-size="14" letter-spacing="1">WIWENTRACK</text>
+<text x="32" y="44" fill="#ffffff8c" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" letter-spacing="1">БАННЕР · ТАРГЕТ</text>
 </svg>

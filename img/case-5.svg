@@ -1,27 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t"><title id="t">Анимированный баннер со сменой кадров</title>
 <defs>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c0000"/><stop offset="1" stop-color="#070707"/></linearGradient>
-<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e10600" stop-opacity=".55"/><stop offset="1" stop-color="#e10600" stop-opacity="0"/></radialGradient>
-<linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2a20"/><stop offset="1" stop-color="#7a0300"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#121215"/><stop offset="1" stop-color="#050506"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e10600" stop-opacity=".6"/><stop offset="1" stop-color="#e10600" stop-opacity="0"/></radialGradient>
+<linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2a1a"/><stop offset="1" stop-color="#6e0300"/></linearGradient>
+<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#d6d6dc"/><stop offset=".5" stop-color="#85858e"/><stop offset=".62" stop-color="#f2f2f5"/><stop offset="1" stop-color="#a9a9b1"/></linearGradient>
+<pattern id="kerb" width="48" height="12" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#e10600"/><rect x="24" width="24" height="12" fill="#f2f2f4"/>
+  <animateTransform attributeName="patternTransform" type="translate" values="0 0;48 0" dur="1.2s" repeatCount="indefinite"/></pattern>
+<pattern id="carbon" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#0d0d10"/><path d="M0 8L8 0" stroke="#ffffff08" stroke-width="2"/></pattern>
+<pattern id="check" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#f2f2f4"/><rect width="10" height="10" fill="#111"/><rect x="10" y="10" width="10" height="10" fill="#111"/></pattern>
 </defs>
-<rect width="640" height="400" fill="url(#bg)"/>
-<g stroke="#ffffff0b"><line x1="0" y1="50" x2="640" y2="50"/><line x1="0" y1="100" x2="640" y2="100"/><line x1="0" y1="150" x2="640" y2="150"/><line x1="0" y1="200" x2="640" y2="200"/><line x1="0" y1="250" x2="640" y2="250"/><line x1="0" y1="300" x2="640" y2="300"/><line x1="0" y1="350" x2="640" y2="350"/></g>
-<circle cx="520" cy="300" r="220" fill="url(#glow)"><animate attributeName="r" values="200;240;200" dur="5s" repeatCount="indefinite"/></circle>
+<rect width="640" height="400" fill="#171515"/>
 
 <g transform="translate(60 120)">
-  <rect width="520" height="150" rx="14" fill="url(#red)"/>
-  <g opacity="1"><animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.303;0.333;.97;1" dur="6s" repeatCount="indefinite"/>
-<text x="40" y="78" font-family="Arial Black, Arial, sans-serif" font-size="38" fill="#fff">НОВАЯ КОЛЛЕКЦИЯ</text><text x="42" y="110" font-family="Arial" font-size="17" fill="#ffffffcc">уже в магазине</text></g><g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.333;0.363;0.637;0.667;1" dur="6s" repeatCount="indefinite"/>
-<text x="40" y="78" font-family="Arial Black, Arial, sans-serif" font-size="38" fill="#fff">ДО −40%</text><text x="42" y="110" font-family="Arial" font-size="17" fill="#ffffffcc">на хиты сезона</text></g><g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.667;0.697;0.970;1.000;1" dur="6s" repeatCount="indefinite"/>
-<text x="40" y="78" font-family="Arial Black, Arial, sans-serif" font-size="38" fill="#fff">ЗАКАЖИ СЕЙЧАС</text><text x="42" y="110" font-family="Arial" font-size="17" fill="#ffffffcc">доставка за 1 день</text></g>
-  <g><animateTransform attributeName="transform" type="scale" values="1;1.08;1" dur="1.2s" repeatCount="indefinite" additive="sum"/></g>
-  <rect x="388" y="52" width="110" height="46" rx="23" fill="#fff"><animate attributeName="width" values="110;118;110" dur="1.2s" repeatCount="indefinite"/></rect>
-  <text x="443" y="82" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="15" fill="#e10600">КУПИТЬ</text>
+  <path d="M20 0 h500 l-20 150 h-500z" fill="url(#red)"/>
+  <g stroke="#ffffff1f" stroke-width="6"><path d="M20 150 l40 -150"/><path d="M80 150 l40 -150"/><path d="M140 150 l40 -150"/><path d="M200 150 l40 -150"/><path d="M260 150 l40 -150"/><path d="M320 150 l40 -150"/><path d="M380 150 l40 -150"/><path d="M440 150 l40 -150"/><path d="M500 150 l40 -150"/></g>
+  <g opacity="1"><animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.303;0.333;.97;1" dur="6s" repeatCount="indefinite"/><text x="44" y="78" font-family="Arial Black, Arial, sans-serif" font-size="34" fill="#fff">НОВАЯ КОЛЛЕКЦИЯ</text><text x="46" y="108" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" fill="#ffffffcc">уже в магазине</text></g><g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.333;0.363;0.637;0.667;1" dur="6s" repeatCount="indefinite"/><text x="44" y="78" font-family="Arial Black, Arial, sans-serif" font-size="34" fill="#fff">ДО −40%</text><text x="46" y="108" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" fill="#ffffffcc">на хиты сезона</text></g><g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.667;0.697;0.970;1.000;1" dur="6s" repeatCount="indefinite"/><text x="44" y="78" font-family="Arial Black, Arial, sans-serif" font-size="34" fill="#fff">УСПЕЙ ЗАКАЗАТЬ</text><text x="46" y="108" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" fill="#ffffffcc">предложение ограничено</text></g>
+  <path d="M398 52 h108 l-10 46 h-108z" fill="#fff"/><text x="447" y="82" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="15" fill="#e10600">КУПИТЬ</text>
 </g>
-<g font-family="Arial" font-size="13" fill="#a3a3a8"><text x="60" y="300">кадр</text>
-<rect x="100" y="288" width="26" height="16" rx="4" fill="#2a2a2e"/><rect x="134" y="288" width="26" height="16" rx="4" fill="#2a2a2e"/><rect x="168" y="288" width="26" height="16" rx="4" fill="#2a2a2e"/>
-<rect y="288" width="26" height="16" rx="4" fill="#e10600"><animate attributeName="x" values="100;100;134;134;168;168;100" keyTimes="0;.32;.34;.65;.67;.98;1" dur="6s" repeatCount="indefinite"/></rect>
-<text x="230" y="300">GIF · HTML5 · лёгкий вес</text></g>
-<text x="36" y="52" fill="#a3a3a8" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="2">GIF / HTML5</text>
-<rect x="490" y="28" width="118" height="34" rx="17" fill="#e10600"/><text x="549" y="51" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-weight="700" font-size="14" letter-spacing="1">WIWENTRACK</text>
+<g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#a3a3a8"><text x="60" y="304">кадр</text>
+<rect x="100" y="292" width="26" height="14" fill="#2a2a2e"/><rect x="134" y="292" width="26" height="14" fill="#2a2a2e"/><rect x="168" y="292" width="26" height="14" fill="#2a2a2e"/>
+<rect y="292" width="26" height="14" fill="#e10600"><animate attributeName="x" values="100;100;134;134;168;168;100" keyTimes="0;.32;.34;.65;.67;.98;1" dur="6s" repeatCount="indefinite"/></rect>
+<text x="230" y="304">GIF · HTML5 · лёгкий вес</text></g>
+<text x="32" y="44" fill="#ffffff8c" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" letter-spacing="1">GIF / HTML5</text>
 </svg>
