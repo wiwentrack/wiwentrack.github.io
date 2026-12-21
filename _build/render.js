@@ -12,7 +12,13 @@ const url = (f) => 'file://' + path.join(ROOT, f);
   await p.goto(url('index.html')); await p.addStyleTag({ content: hide });
   await p.locator('#showroom').scrollIntoViewIfNeeded(); await p.waitForTimeout(3500);
   await p.locator('.showroom__stage').screenshot({ path: path.join(ROOT, 'img/showroom-poster.png'), omitBackground: true });
-  // 3) превью для соцсетей
+  // 3) фон превью — снимок первого экрана с объёмной надписью
+  p = await b.newPage({ viewport: { width: 1200, height: 630 } });
+  await p.goto(url('index.html'));
+  await p.addStyleTag({ content: '.header,.poster__top,.poster__in,.fab,.mbar,.totop{display:none!important}.poster{min-height:630px!important}.poster__emblem{top:70px!important;width:640px!important}' });
+  await p.waitForTimeout(7000);
+  await p.screenshot({ path: path.join(ROOT, '_build/og-bg.jpg'), type: 'jpeg', quality: 92 });
+  // 4) превью для соцсетей
   p = await b.newPage({ viewport: { width: 1200, height: 630 } });
   await p.goto(url('_build/og.html')); await p.waitForTimeout(800);
   await p.screenshot({ path: path.join(ROOT, 'img/og-image.jpg'), type: 'jpeg', quality: 88 });
