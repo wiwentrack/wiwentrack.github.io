@@ -329,6 +329,7 @@ index = head("Wiwentrack — дизайн рекламных баннеров, �
 <main id="main">
   <section class="poster" aria-labelledby="hero-title">
     <div class="poster__top"><div class="wrap"><span class="fade-up" style="--d:.9s">Wiwentrack — дизайнер</span><span class="fade-up" style="--d:1s">Беру новые проекты</span></div></div>
+    <div class="poster__3d" data-scene="word" aria-hidden="true"></div>
     <div class="poster__words">{words}</div>
     <div class="poster__emblem"><img src="img/emblem.webp" alt="Логотип Wiwentrack" width="1100" height="611" fetchpriority="high"></div>
     <div class="smoke" aria-hidden="true"><i></i><i></i><i></i><i></i></div>

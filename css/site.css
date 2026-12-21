@@ -104,6 +104,11 @@ p { margin: 0 0 1em; }
   transform: translate3d(calc(var(--px, 0) * -12px), calc(var(--py, 0) * -6px), 0); transition: transform .5s ease-out; }
 .poster__words svg { width: 100%; height: auto; overflow: visible; animation: fadeIn 1.4s ease .1s both; }
 .poster__words text { font-family: var(--serif); font-weight: 400; }
+/* Объёмная надпись (3D). Плоская остаётся запасной и уходит, когда 3D готово */
+.poster__3d { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.poster__3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.poster__words { transition: transform .5s ease-out, opacity .5s; }
+.poster__3d.is-3d ~ .poster__words { opacity: 0; }
 .poster__emblem { position: absolute; left: 50%; top: clamp(56px, 11vh, 120px); width: min(48vw, calc((100svh - 72px) * .74), 780px); z-index: 1; pointer-events: none;
   transform: translate3d(calc(-50% + var(--px, 0) * 16px), calc(var(--py, 0) * 10px), 0); transition: transform .5s ease-out; }
 .poster__emblem img { width: 100%; filter: drop-shadow(0 34px 40px #5a0503b3) drop-shadow(0 2px 2px #0007); animation: rise 1.5s cubic-bezier(.2, .8, .2, 1) .2s both, hover 7s ease-in-out 1.8s infinite; }

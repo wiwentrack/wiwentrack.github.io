@@ -9,6 +9,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
+import WORD from './word-glyphs.json';
 import LOGO_URL from './logo-tex.jpg';
 
 const RED = 0xe10600;
@@ -18,7 +20,7 @@ const FD = '"Unbounded", "Arial Black", Arial, sans-serif';
 const FB = '"Manrope", "Segoe UI", Arial, sans-serif';
 
 /* ====================================================== сцена-обвязка */
-function makeStage(host, { fov = 35, maxDpr = 2, bloom = null, clear = 0x000000 } = {}) {
+function makeStage(host, { fov = 35, maxDpr = 2, bloom = null, clear = 0x000000, shadows = false } = {}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   let renderer;
@@ -30,6 +32,7 @@ function makeStage(host, { fov = 35, maxDpr = 2, bloom = null, clear = 0x000000 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; }
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -497,8 +500,101 @@ function crashScene(host) {
   st.settle(1);
 }
 
+
+/* ====================================================== ОБЪЁМНАЯ НАДПИСЬ WIWENTRACK (первый экран) */
+function glyphGeometry(d, depth) {
+  const data = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`);
+  const shapes = [];
+  data.paths.forEach((p) => p.toShapes().forEach((sh) => shapes.push(sh)));
+  const g = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: 1.6, bevelSize: 1.1, bevelSegments: 3, curveSegments: 7 });
+  g.computeBoundingBox();
+  const c = new THREE.Vector3(); g.boundingBox.getCenter(c);
+  g.translate(-c.x, -c.y, -depth); // лицевая сторона — в плоскости z = 0, тело уходит «в стену»
+  return { g, c };
+}
+function fadeMaterial(mat, u) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTop = u.top; sh.uniforms.uZero = u.zero;
+    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'uniform float uTop;\nuniform float uZero;\nvarying float vWY;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', '  diffuseColor.a *= clamp((vWY - uZero) / (uTop - uZero), 0.0, 1.0);\n#include <alphatest_fragment>');
+  };
+  return mat;
+}
+function wordScene(host) {
+  const poster = host.closest('.poster'), words = poster && poster.querySelector('.poster__words');
+  if (!words) return;
+  const st = makeStage(host, { fov: 22, maxDpr: 2, shadows: !MOBILE });
+  if (!st) return;
+  const { scene, camera, renderer } = st;
+  renderer.toneMapping = THREE.NoToneMapping;
+  scene.environment = null;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 1.7));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.castShadow = !MOBILE; sun.shadow.mapSize.set(2048, 1024); sun.shadow.radius = 6; sun.shadow.bias = -0.0008;
+  scene.add(sun, sun.target);
+  const rim = new THREE.DirectionalLight(0xff6a5c, 0.8); scene.add(rim);
+
+  const DEPTH = 34;
+  const fade = { top: { value: 0 }, zero: { value: -1 } };
+  const root = new THREE.Group(); scene.add(root);
+  const lines = [0, 1].map((li) => {
+    const grp = new THREE.Group(); root.add(grp);
+    const meshes = WORD.glyphs.map((d, i) => {
+      const { g, c } = glyphGeometry(d, DEPTH);
+      const front = new THREE.MeshStandardMaterial({ color: li ? 0xffc6be : 0xffd6cf, roughness: 0.55, metalness: 0, transparent: true, opacity: 0 });
+      const side = new THREE.MeshStandardMaterial({ color: 0x8c0c07, roughness: 0.7, metalness: 0, transparent: true, opacity: 0 });
+      if (li) { fadeMaterial(front, fade); fadeMaterial(side, fade); }
+      const m = new THREE.Mesh(g, [front, side]);
+      m.position.set(c.x, c.y, 0);
+      m.castShadow = li === 0 && !MOBILE;
+      m.userData = { home: c.clone(), delay: 0.15 + i * 0.065 + li * 0.18, base: 1 };
+      grp.add(m); return m;
+    });
+    return { grp, meshes };
+  });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ color: 0x3d0302, opacity: 0.4 }));
+  wall.receiveShadow = true; scene.add(wall);
+
+  let W = 1, H = 1;
+  function layout() {
+    W = host.clientWidth; H = host.clientHeight;
+    const k = words.offsetWidth / 1000, top = words.offsetTop, left = words.offsetLeft;
+    const sx = (985 * k) / WORD.advance, sy = (172 * k) / WORD.size, sz = sy;
+    const x0 = left + 7.5 * k - W / 2;
+    const base1 = top + 150 * k, base2 = top + (168 + 142 * 2.05) * k;
+    lines[0].grp.position.set(x0, H / 2 - base1, 0); lines[0].grp.scale.set(sx, -sy, sz);
+    lines[1].grp.position.set(x0, H / 2 - base2, 0); lines[1].grp.scale.set(sx, -sy * 2.05, sz);
+    const capTop = H / 2 - (base2 - WORD.capHeight * sy * 2.05), baseY = H / 2 - base2;
+    fade.top.value = capTop; fade.zero.value = capTop - 0.85 * (capTop - baseY);
+    const d = DEPTH * sz;
+    wall.position.set(0, 0, -d - 2); wall.scale.set(W * 1.6, H * 1.6, 1);
+    sun.position.set(-W * 0.22, H * 0.55, 900); sun.target.position.set(0, 0, -d);
+    const cam = sun.shadow.camera; cam.left = -W; cam.right = W; cam.top = H; cam.bottom = -H; cam.near = 10; cam.far = 3000; cam.updateProjectionMatrix();
+    rim.position.set(W * 0.6, -H * 0.2, 300);
+  }
+  st.onResize = (w, h) => {
+    const D = (h / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    camera.position.set(0, 0, D); camera.near = D * 0.05; camera.far = D * 4; camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    layout();
+  };
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  st.onTick = (t, dt, p) => {
+    lines.forEach((ln) => ln.meshes.forEach((m) => {
+      const u = m.userData, e = ease(Math.min(Math.max((t - u.delay) / 1.1, 0), 1));
+      m.position.z = (1 - e) * -260;
+      m.rotation.x = (1 - e) * 0.9;
+      const [f, s2] = m.material; f.opacity = s2.opacity = e * u.base;
+    }));
+    root.rotation.y = p.x * 0.11 + Math.sin(t * 0.25) * 0.02;
+    root.rotation.x = p.y * 0.06;
+  };
+  st.settle(5);
+}
+
 /* ====================================================== запуск */
-const SCENES = { track: trackScene, showroom: showroomScene, crash: crashScene };
+const SCENES = { track: trackScene, showroom: showroomScene, crash: crashScene, word: wordScene };
 function fontsReady() {
   if (!document.fonts || !document.fonts.load) return Promise.resolve();
   const wait = Promise.all([document.fonts.load(`800 40px ${FD}`), document.fonts.load(`900 40px ${FD}`), document.fonts.load(`700 28px ${FB}`)]).catch(() => { });
