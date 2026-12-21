@@ -348,7 +348,10 @@ index = head("Wiwentrack — дизайн рекламных баннеров, �
           <a class="link" href="{TG_DM}" target="_blank" rel="noopener">Написать в Telegram {ico("out")}</a>
         </div>
       </div>
-      <div class="poster__side fade-up" style="--d:1.55s"><span>Переговоры и вопросы — напрямую</span><a class="poster__tg" href="{TG_DM}" target="_blank" rel="noopener">@wiwentrack</a><span>отвечу в течение двух часов</span></div>
+      <figure class="poster__side fade-up" style="--d:1.55s">
+        <figcaption><span>Переговоры и вопросы — наведите камеру или пишите</span><a class="poster__tg" href="{TG_DM}" target="_blank" rel="noopener">@wiwentrack</a><span>отвечу в течение двух часов</span></figcaption>
+        <a class="poster__qr" href="{TG_DM}" target="_blank" rel="noopener" aria-label="Открыть чат @wiwentrack в Telegram"><img src="img/qr-telegram.svg" alt="QR-код: чат Telegram @wiwentrack для переговоров" width="132" height="132"></a>
+      </figure>
     </div>
   </section>
   <div class="marquee" aria-hidden="true"><div class="marquee__row">{mq}{mq}</div></div>
