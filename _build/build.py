@@ -13,11 +13,11 @@ TODAY = datetime.date.today().isoformat()
 I = {
  "tg": '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.6l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 3c.9-.3 1.7.2 1.4 1.3z"/></svg>',
  "phone": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
- "arrow": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
+ "arrow": '<svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
  "up": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>',
  "play": '<svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
  "pause": '<svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z"/></svg>',
- "out": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>',
+ "out": '<svg class="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>',
 }
 def ico(n): return I[n]
 
@@ -150,9 +150,10 @@ def csp(inline_scripts=()):
     """Политика безопасности контента: скрипты, шрифты и картинки — только с самого сайта.
     Встроенные исполняемые скрипты разрешены только по хэшу (sha256)."""
     hashes = "".join(f" 'sha256-{base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()}'" for x in inline_scripts)
-    return ("default-src 'self'; script-src 'self'" + hashes + "; style-src 'self'; img-src 'self' data: blob:; "
-            "font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; "
-            "manifest-src 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
+    return ("default-src 'self'; script-src 'self'" + hashes + "; style-src 'self'; img-src 'self' data:; "
+            "font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; "
+            "manifest-src 'self'; base-uri 'self'; form-action 'self'; "
+            "require-trusted-types-for 'script'; trusted-types ww; upgrade-insecure-requests")
 
 def head(title, desc, path, *, body="", scene="", robots="index, follow", ld=(), crumbs=None, reviews=False, canonical=True, extra_head="", inline_scripts=()):
     lds = [ORG] + list(ld)
@@ -194,6 +195,7 @@ def head(title, desc, path, *, body="", scene="", robots="index, follow", ld=(),
 <meta name="twitter:description" content="{desc}">
 <meta name="twitter:image" content="{SITE}/img/og-image.jpg">
 <link rel="preload" href="fonts/oranienbaum-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{asset("css/site.css")}">
 {scripts}
 {chr(10).join(ld_script(x) for x in lds)}
@@ -224,18 +226,19 @@ def crumbs_html(crumbs):
 
 def form(src, p):
     opts = "".join(f"<option>{t}</option>" for t in TOPICS)
-    return f'''<form class="form" data-lead-form novalidate>
+    return f'''<form class="form" data-lead-form method="dialog" novalidate>
+  <noscript><p class="form__note">Форма работает, когда включён JavaScript. Без него напишите мне в Telegram: <a href="{TG_DM}" target="_blank" rel="noopener">@wiwentrack</a></p></noscript>
   <input type="hidden" name="source" value="{src}">
   <div class="hp"><label>Не заполняйте это поле <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="field"><label for="{p}-name">Ваше имя *</label>
-    <input id="{p}-name" name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться" aria-describedby="{p}-name-err" required>
+    <input id="{p}-name" name="name" type="text" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться" aria-describedby="{p}-name-err" required>
     <div class="err" id="{p}-name-err">Укажите имя</div></div>
   <div class="field"><label for="{p}-phone">Телефон *</label>
     <input id="{p}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="{p}-phone-hint {p}-phone-err" required>
     <div class="hint" id="{p}-phone-hint">Не из России? Начните с «+» и кода страны</div>
     <div class="err" id="{p}-phone-err">Проверьте номер: код страны и все цифры</div></div>
   <div class="field"><label for="{p}-tg">Telegram (необязательно)</label>
-    <input id="{p}-tg" name="telegram" type="text" placeholder="@username"></div>
+    <input id="{p}-tg" name="telegram" type="text" maxlength="80" placeholder="@username"></div>
   <div class="field"><label for="{p}-topic">Что нужно</label>
     <select id="{p}-topic" name="topic">{opts}</select></div>
   <label class="agree"><input type="checkbox" name="agree" required> <span>Соглашаюсь с <a href="privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a> и обработкой персональных данных</span></label>
@@ -334,15 +337,13 @@ def formats_block():
       </div>''' for n, (k, _n, d, c) in enumerate(FORMATS))
     return f'''<div class="fmt" data-formats><div class="fmt__tabs" role="tablist" aria-label="Форматы работ" aria-orientation="vertical">{tabs}</div>{panels}</div>'''
 
-def kicker(t): return f'<p class="kicker">{t}</p>'
-
 def story():
     """Первый экран: 3D-сцена, меню-таблетка, заголовок, стеклянная карточка, заметки и QR"""
     metrics = [("Ответ на заявку", "2", "часа"), ("Виды работ", "3", "формата"), ("Этапы работы", "4", "шага"), ("Виды файлов", "5", "форматов")]
     return f'''<section class="story" id="top" data-story aria-labelledby="hero-title">
   <div class="story__pin"><div class="story__frame">
     <div class="scene" data-hero3d data-img="img/" role="img" aria-label="Логотип Wiwentrack из трёх слоёв в потоке карточек с работами">
-      <picture><source media="(max-width: 600px)" srcset="img/hero-poster-m.webp" width="780" height="1418"><source media="(max-width: 900px)" srcset="img/hero-poster-t.webp" width="1075" height="1205"><source media="(max-width: 1180px)" srcset="img/hero-poster-l.webp" width="1434" height="1075"><img class="scene__poster" src="img/hero-poster.webp" alt="" width="1613" height="963" fetchpriority="high"></picture>
+      <picture><source media="(max-width: 480px) and (max-height: 760px)" srcset="img/hero-poster-s.webp" width="780" height="1200"><source media="(max-width: 480px)" srcset="img/hero-poster-m.webp" width="780" height="1418"><source media="(max-width: 900px)" srcset="img/hero-poster-t.webp" width="1075" height="1205"><source media="(max-width: 1180px)" srcset="img/hero-poster-l.webp" width="1434" height="1075"><img class="scene__poster" src="img/hero-poster.webp" alt="" width="1613" height="963" fetchpriority="high"></picture>
     </div>
     <div class="lab">
       <div class="lab__intro">
@@ -374,9 +375,8 @@ def facts_block():
 ARC = [11, 4, 6, 0, 3, 8, 9]
 def catalog_block():
     arc = "".join(f'<span class="tile tile--{t}"></span>' for t in ARC)
-    cards = "".join(f'''<li{" class=\"is-extra\"" if n > 8 else ""}><a class="item" href="#order" data-open-modal="svc" data-topic="{t}"><span class="tile tile--{n}" aria-hidden="true"></span><span><b>{a}</b><span>{b}</span></span></a></li>''' for n, (a, b, t) in enumerate(CATALOG))
+    cards = "".join(f'''<li><a class="item" href="#order" data-open-modal="svc" data-topic="{t}"><span class="tile tile--{n}" aria-hidden="true"></span><span><b>{a}</b><span>{b}</span></span></a></li>''' for n, (a, b, t) in enumerate(CATALOG))
     return f'''<div class="arc" aria-hidden="true">{arc}</div>
-      {kicker("Что я делаю")}
       <h2 id="svc-title">Всё, что нужно товару,<br>чтобы его заметили</h2>
       <p class="intro">Выберите работу, и тема сразу подставится в заявку. Можно взять что-то одно или собрать всё в одном стиле.</p>
       <ul class="items" id="items">{cards}</ul>
@@ -421,22 +421,23 @@ def order_block(src, p, heading="Расскажите, что нужно"):
   </div>'''
 
 SHORT = re.compile(r"(?<![\w-])((?:в|во|и|с|со|к|ко|о|об|у|а|я|на|по|до|из|за|от|не|но|или|для|под|без|что)) (?=\S)", re.I)
+NB = re.compile(r"\b([A-Za-z/]+-[а-яё]+|[Чч]то-то|\d+ × \d+)")  # не рвутся на переносе
 def typo(html):
     """Неразрывные пробелы: предлоги и союзы не висят в конце строки, тире не начинает её, A/B-теста не рвётся."""
     top, body = html.split("<body", 1)
     parts = re.split(r"(<(?:script|style|title|option)\b.*?</(?:script|style|title|option)>|<[^>]+>)", body, flags=re.S)
     for i in range(0, len(parts), 2):
         t = SHORT.sub("\\1\u00a0", SHORT.sub("\\1\u00a0", parts[i]))
-        parts[i] = re.sub(r"(?<![\w-])(\d+) (?=[а-яё])", "\\1\u00a0", t.replace(" — ", "\u00a0— ").replace("A/B-", "A/B\u2011").replace("что-то", "что\u2011то"))
+        t = NB.sub(r'<span class="nb">\1</span>', t)
+        parts[i] = re.sub(r"(?<![\w-])(\d+) (?=[а-яё])", "\\1\u00a0", t.replace(" — ", "\u00a0— "))
     return top + "<body" + "".join(parts)
 def write(name, html):
     if name.endswith(".html"): html = typo(html)
     with open(os.path.join(ROOT, name), "w", encoding="utf-8") as f: f.write(html)
 
 def page_hero(crumbs, title, lead, art="", cls=""):
-    pic = {"emblem": '<img class="phero__art" src="img/emblem-900.webp" alt="" width="900" height="504">',
-           "frame": '<img class="phero__art" src="img/build-frame.webp" alt="" width="681" height="806">',
-           "front": '<img class="phero__art" src="img/build-front.webp" alt="" width="568" height="709">'}.get(art, "")
+    file, w, h = {"emblem": ("emblem-900", 900, 504), "frame": ("build-frame", 681, 806), "front": ("build-front", 568, 709)}.get(art, ("", 0, 0))
+    pic = f'<div class="phero__art" aria-hidden="true"><div class="float"><img src="img/{file}.webp" alt="" width="{w}" height="{h}"><i class="glint cut-{art}"></i></div></div>' if file else ""
     return f'''<section class="phero{" " + cls if cls else ""}"><div class="phero__frame">{pic}<div class="phero__in">{crumbs_html(crumbs)}
     <h1>{title}</h1><p>{lead}</p></div></div></section>'''
 
@@ -457,7 +458,6 @@ index = head("Дизайн баннеров, карточек товаров и 
 
   <section class="sec about" id="about" aria-labelledby="about-title">
     <div class="wrap">
-      {kicker("Обо мне")}
       <h2 id="about-title" class="lines" data-lines><span>Делаю дизайн для тех, кто продаёт</span> <span>на маркетплейсах и в соцсетях:</span> <span>от одного баннера до целого магазина</span></h2>
       {facts_block()}
     </div>
@@ -471,14 +471,14 @@ index = head("Дизайн баннеров, карточек товаров и 
 
   <section class="sec sec--soft" id="formats" aria-labelledby="fmt-title">
     <div class="wrap">
-      <header class="top">{kicker("Примеры")}<h2 id="fmt-title">Один товар в трёх форматах</h2><p class="intro">Термос придуман для примера: так выглядят баннер, карточка и ролик в одном стиле.</p></header>
+      <header class="top"><h2 id="fmt-title">Один товар в трёх форматах</h2><p class="intro">Термос придуман для примера: так выглядят баннер, карточка и ролик в одном стиле.</p></header>
       {formats_block()}
     </div>
   </section>
 
   <section class="sec" id="cases" aria-labelledby="cases-title">
     <div class="wrap">
-      <header class="top">{kicker("Кейсы")}<h2 id="cases-title">Какие задачи решает дизайн</h2><p class="intro">Термос на картинках тот же, придуманный для примера.</p></header>
+      <header class="top"><h2 id="cases-title">Какие задачи решает дизайн</h2><p class="intro">Термос на картинках тот же, придуманный для примера.</p></header>
       <article class="case-lead rv">
         <figure>{pic("logo-poster", 1000, 1000, "Логотип Wiwentrack на красно-чёрном фоне")}<figcaption>Постер со знаком Wiwentrack</figcaption></figure>
         <div><h3>Логотип Wiwentrack</h3><p>Собственный знак: надпись из шлифованного металла, рамка в виде гоночной трассы и чёрная подложка.</p><a class="link" href="cases.html#logo">Смотреть кейс {ico("arrow")}</a></div>
@@ -490,14 +490,14 @@ index = head("Дизайн баннеров, карточек товаров и 
 
   <section class="sec sec--soft" id="plans" aria-labelledby="plans-title">
     <div class="wrap">
-      <header class="top">{kicker("Как можно работать")}<h2 id="plans-title">Одна работа или целый магазин</h2><p class="intro">Точную стоимость назову после короткого брифа, до начала работы.</p></header>
+      <header class="top"><h2 id="plans-title">Одна работа или целый магазин</h2><p class="intro">Точную стоимость назову после короткого брифа, до начала работы.</p></header>
       {plans_block()}
     </div>
   </section>
 
   <section class="sec" id="process" aria-labelledby="steps-title">
     <div class="wrap">
-      <header class="top">{kicker("Процесс")}<h2 id="steps-title">Как работаем</h2><p class="intro">Без лишних созвонов: всё в одном чате.</p></header>
+      <header class="top"><h2 id="steps-title">Как работаем</h2><p class="intro">Без лишних созвонов: всё в одном чате.</p></header>
       <ol class="steps">{"".join(f'<li><h3>{t}</h3><p>{d}</p></li>' for t, d in STEPS)}</ol>
       <dl class="specs">{"".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in SPECS)}</dl>
     </div>
@@ -522,7 +522,7 @@ index = head("Дизайн баннеров, карточек товаров и 
 
   <section class="sec" aria-labelledby="links-title">
     <div class="wrap">
-      <header class="top">{kicker("Связь")}<h2 id="links-title">Где меня найти</h2><p class="intro">Все ссылки официальные — пишите напрямую.</p></header>
+      <header class="top"><h2 id="links-title">Где меня найти</h2><p class="intro">Все ссылки официальные — пишите напрямую.</p></header>
       <div class="links-grid">{big_links()}{qr_card()}</div>
     </div>
   </section>
@@ -609,14 +609,14 @@ write("thanks.html", head("Спасибо за заявку! — Wiwentrack",
 <main id="main">
   <section class="phero phero--thanks center"><div class="phero__frame"><div class="phero__in">
     {crumbs_html(cr)}
-    <img class="thanks__emblem" src="img/emblem-900.webp" alt="Логотип Wiwentrack" width="900" height="504">
+    <div class="thanks__emblem"><div class="float"><img src="img/emblem-900.webp" alt="Логотип Wiwentrack" width="900" height="504"><i class="glint cut-emblem" aria-hidden="true"></i></div></div>
     <h1>Спасибо<span data-thanks-name></span>.</h1>
     <p>Как только заявка придёт мне в Telegram, отвечу в течение двух часов.</p>
     <div class="tg-step" data-tg-fallback hidden>
       <p><b>Последний шаг:</b> в Telegram открылся чат с @wiwentrack и готовым текстом заявки — нажмите «Отправить». Если чат не открылся, нажмите кнопку ниже.</p>
       <a class="btn btn--red" href="{TG_DM}" data-tg-fallback-link target="_blank" rel="noopener">{ico("tg")} Отправить заявку в Telegram</a>
     </div>
-    <div class="btns">{out(TG_DM, ico("tg") + " Написать @wiwentrack", "btn btn--light")}<a class="btn btn--light" href="index.html">На главную</a></div>
+    <div class="btns">{out(TG_DM, ico("tg") + " Написать @wiwentrack", "btn btn--light")}<a class="btn btn--line" href="index.html">На главную</a></div>
   </div></div></section>
   <section class="sec"><div class="wrap">
     <header class="top"><h2>Пока ждёте</h2></header>
@@ -637,7 +637,7 @@ write("404.html", head("Страница не найдена (404) — Wiwentrac
     <div class="stage404" data-scene="crash" aria-hidden="true"><div class="poster-img">404</div></div>
     <h1>Здесь ничего нет</h1>
     <p>Страница переехала или в ссылке ошибка. Вот куда можно вернуться:</p>
-    <div class="btns"><a class="btn btn--red" href="index.html">На главную {ico("arrow")}</a><a class="btn btn--light" href="cases.html">Кейсы</a>{out(TG_DM, ico("tg") + " Написать мне", "btn btn--light")}</div>
+    <div class="btns"><a class="btn btn--red" href="index.html">На главную {ico("arrow")}</a><a class="btn btn--line" href="cases.html">Кейсы</a>{out(TG_DM, ico("tg") + " Написать мне", "btn btn--line")}</div>
   </div></div></section>
 </main>
 ''' + tail())

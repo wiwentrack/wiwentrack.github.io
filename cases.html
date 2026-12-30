@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types ww; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Кейсы: баннеры, карточки товаров и анимация — Wiwentrack</title>
@@ -29,8 +29,9 @@
 <meta name="twitter:description" content="Примеры работ Wiwentrack: баннеры для таргета, карточки для Wildberries и Ozon, ролики и видеообложки. В каждом — задача, решение и что вы получаете.">
 <meta name="twitter:image" content="https://wiwentrack.github.io/img/og-image.jpg">
 <link rel="preload" href="fonts/oranienbaum-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=bac8d486">
-<script src="js/main.js?v=399513bd" defer></script>
+<link rel="preload" href="fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=22cc128a">
+<script src="js/main.js?v=b6016d46" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://wiwentrack.github.io/#wiwentrack", "name": "Wiwentrack", "description": "Дизайнер рекламных баннеров, карточек товаров для маркетплейсов и анимационных видео", "url": "https://wiwentrack.github.io/", "logo": "https://wiwentrack.github.io/img/logo.jpg", "image": "https://wiwentrack.github.io/img/og-image.jpg", "areaServed": "RU", "availableLanguage": "ru", "sameAs": ["https://www.youtube.com/@wiwentrack_money", "https://t.me/wiwentrack_money"], "knowsAbout": ["Рекламные баннеры", "Карточки товаров для маркетплейсов", "Инфографика", "Моушн-дизайн", "Анимационные видео"], "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "url": "https://t.me/wiwentrack", "availableLanguage": ["Russian"]}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ItemList", "name": "Кейсы Wiwentrack", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Логотип Wiwentrack"}, {"@type": "ListItem", "position": 2, "name": "Рекламный баннер для таргета"}, {"@type": "ListItem", "position": 3, "name": "Карточка товара для маркетплейса"}, {"@type": "ListItem", "position": 4, "name": "Анимационный рекламный ролик"}, {"@type": "ListItem", "position": 5, "name": "Видеообложка для карточки товара"}, {"@type": "ListItem", "position": 6, "name": "Анимированный баннер (GIF / HTML5)"}, {"@type": "ListItem", "position": 7, "name": "Серия карточек в едином стиле"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://wiwentrack.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Кейсы", "item": "https://wiwentrack.github.io/cases.html"}]}</script>
@@ -49,7 +50,7 @@
 </header>
 
 <main id="main">
-  <section class="phero"><div class="phero__frame"><img class="phero__art" src="img/build-frame.webp" alt="" width="681" height="806"><div class="phero__in"><nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="index.html">Главная</a></li><li><span aria-current="page">Кейсы</span></li></ol></nav>
+  <section class="phero"><div class="phero__frame"><div class="phero__art" aria-hidden="true"><div class="float"><img src="img/build-frame.webp" alt="" width="681" height="806"><i class="glint cut-frame"></i></div></div><div class="phero__in"><nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="index.html">Главная</a></li><li><span aria-current="page">Кейсы</span></li></ol></nav>
     <h1>Кейсы и форматы</h1><p>Какие задачи решают баннеры, карточки товаров и анимация — и что вы получаете на выходе. Термос на картинках придуман для примера.</p></div></div></section>
   <section class="sec"><div class="wrap"><article class="logo-case" id="logo">
   <div class="logo-case__head"><h2>Логотип Wiwentrack</h2><p class="muted">Собственный знак: надпись из шлифованного металла, рамка в виде гоночной трассы и чёрная подложка.</p></div>
@@ -60,8 +61,8 @@
   <div>
     <h2>Рекламный баннер для таргета</h2>
     <p class="tags">Баннер, Таргет</p>
-    <dl><div><dt>Задача</dt><dd>Выделиться в ленте среди десятков других объявлений и получить клик.</dd></div><div><dt>Что делаю</dt><dd>Делаю несколько вариантов с разными заголовками и акцентами для A/B‑теста и адаптирую их под все нужные размеры.</dd></div></dl>
-    <ul class="out"><li><b>Варианты</b> для A/B‑теста</li><li><b>Размеры</b> под площадки</li><li><b>PNG, JPG</b> готовые файлы</li></ul>
+    <dl><div><dt>Задача</dt><dd>Выделиться в ленте среди десятков других объявлений и получить клик.</dd></div><div><dt>Что делаю</dt><dd>Делаю несколько вариантов с разными заголовками и акцентами для <span class="nb">A/B-теста</span> и адаптирую их под все нужные размеры.</dd></div></dl>
+    <ul class="out"><li><b>Варианты</b> для <span class="nb">A/B-теста</span></li><li><b>Размеры</b> под площадки</li><li><b>PNG, JPG</b> готовые файлы</li></ul>
   </div>
 </article><article class="case-full rv">
   <figure><div><img src="img/case-2.webp" alt="Слайды карточки: оффер, преимущества, размеры" width="1200" height="750" loading="lazy" decoding="async"></div>
@@ -112,14 +113,14 @@
   <section class="sec sec--soft center"><div class="wrap">
     <h2>Нужен такой же дизайн?</h2>
     <p class="intro">Расскажите о задаче — предложу формат и отвечу в течение двух часов.</p>
-    <div class="btns"><a class="btn btn--red" href="index.html#order" data-open-modal="cases">Заказать дизайн <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a><a class="btn" href="https://t.me/wiwentrack" target="_blank" rel="noopener">Написать в Telegram</a></div>
+    <div class="btns"><a class="btn btn--red" href="index.html#order" data-open-modal="cases">Заказать дизайн <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a><a class="btn" href="https://t.me/wiwentrack" target="_blank" rel="noopener">Написать в Telegram</a></div>
   </div></section>
 </main>
 <footer class="footer">
   <div class="wrap footer__in">
     <a class="brand" href="index.html" aria-label="Wiwentrack — на главную"><img src="img/mark.webp" alt="" width="224" height="100" loading="lazy"><b>Wiwentrack</b></a>
     <nav aria-label="Разделы сайта"><a href="index.html#services">Услуги</a><a href="cases.html">Кейсы</a><a href="reviews.html">Отзывы</a><a href="contacts.html">Контакты</a><a href="index.html#order" data-open-modal="footer">Заявка</a></nav>
-    <nav aria-label="Я в сети"><a href="https://www.youtube.com/@wiwentrack_money" target="_blank" rel="noopener">YouTube</a><a href="https://t.me/wiwentrack_money" target="_blank" rel="noopener">Telegram-канал</a><a href="https://t.me/wiwentrack" target="_blank" rel="noopener">@wiwentrack</a></nav>
+    <nav aria-label="Я в сети"><a href="https://www.youtube.com/@wiwentrack_money" target="_blank" rel="noopener">YouTube</a><a href="https://t.me/wiwentrack_money" target="_blank" rel="noopener"><span class="nb">Telegram-канал</span></a><a href="https://t.me/wiwentrack" target="_blank" rel="noopener">@wiwentrack</a></nav>
   </div>
   <div class="wrap footer__bottom"><span>© <span data-year>2026</span> Wiwentrack. Баннеры, карточки, анимация</span><a href="privacy.html">Политика конфиденциальности</a></div>
 </footer>
@@ -127,22 +128,23 @@
   <div class="modal__box form-box">
     <button class="modal__x" type="button" aria-label="Закрыть">&times;</button>
     <h2 id="modal-title">Обсудим проект</h2>
-    <form class="form" data-lead-form novalidate>
+    <form class="form" data-lead-form method="dialog" novalidate>
+  <noscript><p class="form__note">Форма работает, когда включён JavaScript. Без него напишите мне в Telegram: <a href="https://t.me/wiwentrack" target="_blank" rel="noopener">@wiwentrack</a></p></noscript>
   <input type="hidden" name="source" value="modal">
   <div class="hp"><label>Не заполняйте это поле <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="field"><label for="m-name">Ваше имя *</label>
-    <input id="m-name" name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться" aria-describedby="m-name-err" required>
+    <input id="m-name" name="name" type="text" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться" aria-describedby="m-name-err" required>
     <div class="err" id="m-name-err">Укажите имя</div></div>
   <div class="field"><label for="m-phone">Телефон *</label>
     <input id="m-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="m-phone-hint m-phone-err" required>
     <div class="hint" id="m-phone-hint">Не из России? Начните с «+» и кода страны</div>
     <div class="err" id="m-phone-err">Проверьте номер: код страны и все цифры</div></div>
   <div class="field"><label for="m-tg">Telegram (необязательно)</label>
-    <input id="m-tg" name="telegram" type="text" placeholder="@username"></div>
+    <input id="m-tg" name="telegram" type="text" maxlength="80" placeholder="@username"></div>
   <div class="field"><label for="m-topic">Что нужно</label>
     <select id="m-topic" name="topic"><option>Рекламный баннер</option><option>Карточка товара для маркетплейса</option><option>Анимационное видео</option><option>Видеообложка для карточки</option><option>Комплексное оформление</option><option>Другое</option></select></div>
   <label class="agree"><input type="checkbox" name="agree" required> <span>Соглашаюсь с <a href="privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a> и обработкой персональных данных</span></label>
-  <button class="btn btn--red btn--block" type="submit">Отправить заявку <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+  <button class="btn btn--red btn--block" type="submit">Отправить заявку <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
   <p class="form__note">Заявка откроется в Telegram — останется нажать «Отправить». Отвечу в течение 2 часов.</p>
 </form>
   </div>

@@ -7,42 +7,16 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import CONTOURS from './logo-contours.json';
+import { REDUCED, SMALL, clamp, smooth, mix, damp, settle, seeded, slab, dash, calm, lacquer, black, steel, studio, player } from './kit.js';
 
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SMALL = matchMedia('(max-width: 900px)');
-const RED = '#a5080c';
 const CAM_Z = 14, FOV = 36, FAR = -52, NEAR = 12.5;
-
-const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const mix = (a, b, t) => a + (b - a) * t;
-// повторяемая случайность: первый кадр всегда совпадает с картинкой-заставкой
-function seeded(n) { let s = n >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-
-/* ====================================================== карточка со скруглением */
-function slab(w, h, d, r) {
-  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
-  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
-  s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
-  s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
-  s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
-  const b = d * 0.32;
-  const g = new THREE.ExtrudeGeometry(s, { depth: d - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 5, curveSegments: 10 });
-  g.translate(0, 0, -(d - b * 2) / 2);
-  const p = g.attributes.position, uv = g.attributes.uv; // развёртка по лицевой стороне
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
-  return g;
-}
-/* штрих дорожной разметки — как в логотипе */
-function dash() {
-  const s = new THREE.Shape(); s.moveTo(-0.5, -0.16); s.lineTo(0.32, -0.16); s.lineTo(0.5, 0.16); s.lineTo(-0.32, 0.16); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }); g.center(); return g;
-}
 
 /* ====================================================== логотип: три слоя из фото
    Координаты — в кадре 1672 × 941. Матрица [a, b, c, d, e, f] переводит слой на место в собранном знаке. */
 const PLACE = { front: [1, 0, 0, 1, 290, -84], frame: [1, 0, 0, 1, 0, 0], plate: [0.9005, -0.0364, 0.044, 1.1434, -440.7, 130.9] };
 const DEPTH = { front: 1, frame: 0, plate: -1 };
+// слои садятся на рамку по очереди: сначала подложка, потом надпись
+const JOIN = { plate: [0.02, 0.32], frame: [0.06, 0.36], front: [0.12, 0.42] };
 const CX = 748, CY = 491; // середина собранного знака
 const PAD = 0.3; // отступ рамки от знака
 
@@ -130,8 +104,7 @@ const COMPOSE = `${LENS} uniform sampler2D tBlur; uniform float uOn;
 /* ====================================================== сцена */
 class Hero {
   constructor(host) {
-    this.host = host; this.p = 0; this.time = 0; this.level = 0; this.on = true; this.phone = innerWidth <= 900;
-    this.pointer = new THREE.Vector2(); this.eye = new THREE.Vector2();
+    this.host = host; this.p = this.p0 = 0; this.level = 0; this.pointer = new THREE.Vector2(); this.eye = new THREE.Vector2(); this.rewind();
     const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.06; this.renderer.autoClear = true;
@@ -139,41 +112,21 @@ class Hero {
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2('#170609', 0.021);
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 90);
     this.top = new THREE.Scene(); // логотип и пыль: рисуются поверх размытого потока
-    this.environment(); this.backdrop(); this.lights(); this.flow(); this.dust(); this.logo(); this.guides(); this.post();
+    studio(this.renderer, this.scene); this.flow(); this.dust(); this.logo(); this.guides(); this.post();
     this.resize(); this.move(0); host.appendChild(canvas);
   }
-  environment() { // мягкие студийные панели: холодная справа сверху, красная слева снизу
-    const s = new THREE.Scene(); s.background = new THREE.Color('#0c0b0d');
-    const g = new THREE.PlaneGeometry(1, 1);
-    [['#eaf2f7', 5, [8, 8, 5], [10, 5]], ['#ff2b26', 2.2, [-8, -4, 4], [6, 9]], ['#cfe0ea', 3, [4, 5, -9], [12, 4]], ['#ffffff', 2.4, [-5, 9, 2], [3, 8]]].forEach(([c, k, pos, size]) => {
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
-      m.position.set(...pos); m.scale.set(size[0], size[1], 1); m.lookAt(0, 0, 0); s.add(m);
-    });
-    const pm = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(s, 0.03).texture; pm.dispose();
-  }
-  backdrop() {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 600; const g = c.getContext('2d');
-    g.fillStyle = '#0b0608'; g.fillRect(0, 0, 1024, 600);
-    [[960, -40, 760, '96,112,124', 0.95], [1060, 150, 420, '150,168,178', 0.42], [40, 560, 620, '150,10,14', 0.62], [520, 300, 420, '120,8,12', 0.34]].forEach(([x, y, r, rgb, a]) => {
-      const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(0.5, `rgba(${rgb},${a * 0.36})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 1024, 600);
-    });
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.scene.background = t;
-  }
-  lights() {
-    const add = (c, k, x, y, z) => { const l = new THREE.DirectionalLight(c, k); l.position.set(x, y, z); this.scene.add(l); };
-    add('#eef6fb', 2.6, 6, 8, 6); add('#ff2a22', 1.5, -7, -3, 4); add('#d6e6ef', 3.4, 5, 5, -8);
-    this.scene.add(new THREE.HemisphereLight('#aebfca', '#3a0508', 0.35));
+  /* начальное состояние: из него снимается картинка-заставка, с него же начинается полёт */
+  rewind() {
+    this.time = 0; this.run = 0; this.rush = 0; this.snap = 0; this.sweep = -0.6; this.joined = false; this.cursor = null; this.eye.set(0, 0);
+    if (this.bodies) this.bodies.forEach((b) => { b.z = b.z0; b.a = b.a0; });
   }
   flow() {
     const rnd = seeded(41), small = SMALL.matches;
-    const lacquer = new THREE.MeshPhysicalMaterial({ color: RED, roughness: 0.36, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5 });
-    const black = new THREE.MeshPhysicalMaterial({ color: '#0d0d10', roughness: 0.32, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.2 });
-    const calm = (m) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.25));'); }; return m; };
-    [lacquer, black].forEach(calm); this.bodies = [];
+    const red = lacquer(), dark = black(); this.bodies = [];
     const body = (o) => { const q = { ...o, a: rnd() * Math.PI * 2, r: 3.7 + Math.pow(rnd(), 0.8) * 6.2, z: mix(FAR, NEAR, rnd()), v: 0.8 + rnd() * 0.5, ph: rnd() * 6.28, spin: (rnd() - 0.5) * 0.5, rx: rnd() * 6.28, ry: rnd() * 6.28, rz: rnd() * 6.28 }; this.bodies.push(q); return q; };
     // красные лаковые карточки трёх пропорций — как форматы на сайте
     [[1.5, 1.5], [1.2, 1.6], [2.1, 1.1]].forEach(([w, h], k) => {
-      const n = small ? [8, 3, 7][k] : [18, 6, 15][k], m = new THREE.InstancedMesh(slab(w, h, 0.15, 0.24), k === 1 ? black : lacquer, n);
+      const n = small ? [8, 3, 7][k] : [18, 6, 15][k], m = new THREE.InstancedMesh(slab(w, h, 0.15, 0.24), k === 1 ? dark : red, n);
       m.frustumCulled = false; this.scene.add(m);
       for (let i = 0; i < n; i++) body({ mesh: m, i, s: 0.7 + rnd() * 0.8 });
     });
@@ -185,12 +138,11 @@ class Hero {
     [['work-card-1', 1.5, 2.0], ['work-banner-wide', 2.7, 1.41], ['work-video-poster', 1.24, 2.2], ['work-banner-square', 1.8, 1.8], ['work-card-3', 1.4, 1.87], ['work-card-2', 1.4, 1.87]].slice(0, small ? 4 : 6).forEach(([name, w, h], k) => {
       const map = loader.load(`${base}${name}.webp`, () => this.wake()); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
       const face = new THREE.MeshPhysicalMaterial({ map, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.5, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.22 }); calm(face);
-      const m = new THREE.Mesh(slab(w, h, 0.12, 0.12), [face, lacquer]); this.scene.add(m); this.works.push(m);
-      const q = body({ mesh: m, s: 1.16, work: true }); q.a = [5.76, 1.4, 4.6, 1.5, 0.3, 4.66][k]; q.z = [0.6, -4, -12, -17, -21, -31][k]; q.r = [5.5, 5.4, 5.2, 5.4, 6, 5.4][k]; q.v = 0.9; // углы подобраны так, чтобы карточки пролетали между подписями рамки и мимо текста слева
+      const m = new THREE.Mesh(slab(w, h, 0.12, 0.12), [face, red]); this.scene.add(m); this.works.push(m);
+      const q = body({ mesh: m, s: 1.16, work: true }); q.a = (small ? [5.76, 4.1, 4.6, 5.35] : [5.76, 1.4, 4.6, 1.5, 0.3, 4.66])[k]; q.z = [0.6, -4, -12, -17, -21, -31][k]; q.r = [5.5, 5.4, 5.2, 5.4, 6, 5.4][k]; q.v = 0.9; // углы подобраны так, чтобы карточки пролетали между подписями рамки и мимо текста слева, а на телефоне — под знаком, не за заголовком
     });
     // мелочь: белые штрихи разметки и красные крошки
-    const steel = new THREE.MeshPhysicalMaterial({ color: '#c3c8cd', metalness: 0.7, roughness: 0.5, envMapIntensity: 0.6 }); calm(steel);
-    [[dash(), steel, small ? 22 : 46, 0.34], [slab(1, 1, 0.24, 0.2), lacquer, small ? 20 : 44, 0.16]].forEach(([g, mat, n, size]) => {
+    [[dash(), steel(), small ? 22 : 46, 0.34], [slab(1, 1, 0.24, 0.2), red, small ? 20 : 44, 0.16]].forEach(([g, mat, n, size]) => {
       const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; this.scene.add(m);
       for (let i = 0; i < n; i++) { const q = body({ mesh: m, i, s: size * (0.6 + rnd() * 0.9) }); q.r = 2.4 + rnd() * 8; q.v = 1.1 + rnd() * 0.8; q.spin *= 2.6; }
     });
@@ -206,33 +158,35 @@ class Hero {
     this.dustPoints.frustumCulled = false; this.top.add(this.dustPoints);
   }
   logo() {
-    this.mark = new THREE.Group(); this.top.add(this.mark);
-    this.glint = { value: -0.6 };
+    this.mark = new THREE.Group(); this.top.add(this.mark); this.glint = { value: -0.6 };
     const loader = new THREE.TextureLoader(), base = this.host.dataset.img || 'img/'; let left = 3;
     this.layers = Object.keys(PLACE).map((name) => {
       const c = CONTOURS[name], map = loader.load(`${base}build-${name}-2x.webp`, () => { if (!--left) this.ready(); });
       map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
       const mesh = new THREE.Mesh(layerGeometry(c), layerMaterial(map, this.glint)); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; this.mark.add(mesh);
-      return { name, c, mesh, m: PLACE[name], depth: DEPTH[name] };
+      return { name, c, mesh, m: PLACE[name], depth: DEPTH[name], s: 1, x: 0, y: 0 };
     });
     this.toWorld = new THREE.Matrix4();
   }
   /* где точка слоя (пиксели фото) окажется при разносе s: 1 — слои врозь, 0 — знак собран */
-  affine(l, s) { const m = l.m, k = 1 - s; return [mix(1, m[0], k), m[1] * k, m[2] * k, mix(1, m[3], k), m[4] * k, m[5] * k]; }
-  setLayers(s) {
-    this.spread = s;
-    this.layers.forEach((l) => {
-      const [a, b, c, d, e, f] = this.affine(l, s), z = l.depth * (0.16 + s * 1.5), near = (CAM_Z - z) / CAM_Z; // ближний слой чуть уменьшаем, чтобы вид совпадал с фото
+  affine(l, s = l.s, x = l.x, y = l.y) { const m = l.m, k = 1 - s; return [mix(1, m[0], k), m[1] * k, m[2] * k, mix(1, m[3], k), m[4] * k + x, m[5] * k + y]; }
+  setLayers(p) {
+    this.layers.forEach((l, i) => {
+      l.s = this.spread0 * (1 - settle(...JOIN[l.name], p));
+      const free = clamp(l.s / this.spread0), t = this.time; // пока слои врозь, каждый чуть плавает сам по себе
+      l.x = Math.sin(t * (0.42 + i * 0.11)) * 5 * l.depth * free; l.y = Math.sin(t * (0.33 + i * 0.07)) * 7 * (l.depth || 0.5) * free;
+      const [a, b, c, d, e, f] = this.affine(l), z = l.depth * (0.16 + l.s * 1.5), near = (CAM_Z - z) / CAM_Z; // ближний слой чуть уменьшаем, чтобы вид совпадал с фото
       l.z = z;
       const M = new THREE.Matrix4().set(a, c, 0, a * l.c.x + c * l.c.y + e - CX, b, d, 0, b * l.c.x + d * l.c.y + f - CY, 0, 0, 1, 0, 0, 0, 0, 1);
       l.mesh.matrix.makeScale(this.unit * near, -this.unit * near, 1).multiply(M); l.mesh.matrix.elements[14] = z; l.mesh.matrixWorldNeedsUpdate = true;
     });
+    this.apart = clamp(this.layers.reduce((n, l) => n + l.s * Math.abs(l.depth), 0) / 2 / this.spread0); // 1 — врозь, 0 — собран
   }
-  /* границы знака при разносе s — в мировых единицах, [слева, снизу, справа, сверху] */
+  /* границы знака в мировых единицах, [слева, снизу, справа, сверху]; s — разнос, без него — как сейчас */
   bounds(s) {
     const b = [1e9, 1e9, -1e9, -1e9];
     this.layers.forEach((l) => {
-      const [m0, m1, m2, m3, m4, m5] = this.affine(l, s), { x, y, w, h } = l.c;
+      const [m0, m1, m2, m3, m4, m5] = this.affine(l, s, 0, 0), { x, y, w, h } = l.c;
       [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([u, v]) => {
         const X = (m0 * u + m2 * v + m4 - CX) * this.unit, Y = -(m1 * u + m3 * v + m5 - CY) * this.unit;
         b[0] = Math.min(b[0], X); b[1] = Math.min(b[1], Y); b[2] = Math.max(b[2], X); b[3] = Math.max(b[3], Y);
@@ -256,26 +210,32 @@ class Hero {
   seg(o, x1, y1, x2, y2) { const u = o.userData, k = u.n++ * 6; if (k + 6 > u.a.length) return; u.a[k] = x1; u.a[k + 1] = y1; u.a[k + 3] = x2; u.a[k + 4] = y2; }
   drawGuides() {
     const all = [this.lnFrame, this.lnTicks, this.lnPts, this.lnHandles]; all.forEach((o) => { o.userData.n = 0; });
-    const { w, h, f, dpr } = this, s = this.spread, snap = (v) => (Math.floor(v * dpr) + 0.5) / dpr; // линии ложатся ровно на пиксели
+    const { w, h, f, dpr } = this, snap = (v) => (Math.floor(v * dpr) + 0.5) / dpr; // линии ложатся ровно на пиксели
     const k = this.ppu * CAM_Z / (CAM_Z + this.back), X = (x) => this.cx + x * k, Y = (y) => h - this.cy + y * k;
-    const [b0, b1, b2, b3] = this.bounds(s), L = snap(X(b0 - PAD)), R = snap(X(b2 + PAD)), B = snap(Y(b1 - PAD)), T = snap(Y(b3 + PAD)), M = snap((L + R) / 2), C = snap((B + T) / 2);
-    const dash = (x1, y1, x2, y2) => { const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(len / 14)) * 2 + 1; for (let i = 0; i < n; i += 2) this.seg(this.lnFrame, mix(x1, x2, i / n), mix(y1, y2, i / n), mix(x1, x2, (i + 1) / n), mix(y1, y2, (i + 1) / n)); };
-    dash(L, T, R, T); dash(L, B, R, B); dash(L, B, L, T); dash(R, B, R, T);
+    const [b0, b1, b2, b3] = this.bounds(), L = snap(X(b0 - PAD)), R = snap(X(b2 + PAD)), B = snap(Y(b1 - PAD)), T = snap(Y(b3 + PAD)), M = snap((L + R) / 2), C = snap((B + T) / 2);
+    // пунктир медленно бежит по часовой стрелке — как выделение в графическом редакторе
+    const ants = (x1, y1, x2, y2) => {
+      const len = Math.hypot(x2 - x1, y2 - y1), step = len / (Math.max(1, Math.round(len / 14)) + 0.5), run = (this.time * 5) % step, at = (d) => [mix(x1, x2, d / len), mix(y1, y2, d / len)];
+      for (let d = run - step; d < len; d += step) { const a = Math.max(0, d), b = Math.min(len, d + step / 2); if (b - a > 0.4) this.seg(this.lnFrame, ...at(a), ...at(b)); }
+    };
+    ants(L, T, R, T); ants(R, T, R, B); ants(R, B, L, B); ants(L, B, L, T);
     const n = Math.round((R - L) / (7 * f) / 10) * 10;
     for (let i = 0; i <= n; i++) { const x = snap(mix(L, R, i / n)), t = (i % 10 === 0 ? 15 : i % 5 === 0 ? 10 : 5) * f; this.seg(this.lnTicks, x, T + 10 * f, x, T + 10 * f + t); this.seg(this.lnTicks, x, B - 10 * f, x, B - 10 * f - t); }
+    if (this.cursor) { const x = snap(clamp(this.cursor.x, L, R)), t = 19 * f * this.cursor.a; this.seg(this.lnHandles, x, T + 8 * f, x, T + 8 * f + t); this.seg(this.lnHandles, x, B - 8 * f, x, B - 8 * f - t); } // красная метка на линейках идёт за курсором
+    const pop = 1 + this.snap * 0.8; // когда слои встали на место, точки коротко «щёлкают»
     const box = (o, x, y, q) => { const a = snap(x - q), c = snap(x + q), d = snap(y - q), e = snap(y + q); this.seg(o, a, d, c, d); this.seg(o, c, d, c, e); this.seg(o, c, e, a, e); this.seg(o, a, e, a, d); };
-    [[L, T], [M, T], [R, T], [L, C], [R, C], [L, B], [M, B], [R, B]].forEach(([x, y]) => box(this.lnPts, x, y, 4.5 * f));
-    const tips = smooth(0.72, 0.92, s / this.spread0); this.tips.opacity = tips;
+    [[L, T], [M, T], [R, T], [L, C], [R, C], [L, B], [M, B], [R, B]].forEach(([x, y]) => box(this.lnPts, x, y, 4.5 * f * pop));
+    const tips = smooth(0.72, 0.92, this.apart); this.tips.opacity = tips;
     this.anchors.forEach((a, i) => {
-      const [m0, m1, m2, m3, m4, m5] = this.affine(a.l, s), px = m0 * a.x + m2 * a.y + m4, py = m1 * a.x + m3 * a.y + m5, near = (CAM_Z - a.l.z) / CAM_Z * this.unit;
+      const [m0, m1, m2, m3, m4, m5] = this.affine(a.l), px = m0 * a.x + m2 * a.y + m4, py = m1 * a.x + m3 * a.y + m5, near = (CAM_Z - a.l.z) / CAM_Z * this.unit;
       const p = this.v.set((px - CX) * near, -(py - CY) * near, a.l.z).applyMatrix4(this.mark.matrixWorld).project(this.camera), x = (p.x + 1) / 2 * w, y = (p.y + 1) / 2 * h;
-      box(this.lnPts, x, y, 3.6 * f);
+      box(this.lnPts, x, y, 3.6 * f * pop);
       if (a.arms) { const t = 0.32 + Math.cos(this.time * 0.5 + i) * 0.2, dx = Math.cos(t) * 40 * f, dy = Math.sin(t) * 40 * f; this.seg(this.lnHandles, x - dx, y - dy, x + dx, y + dy); box(this.lnHandles, x - dx, y - dy, 2.2 * f); box(this.lnHandles, x + dx, y + dy, 2.2 * f); }
-      this.labels.set(3 + i, `X ${Math.round(px)}  Y ${Math.round(py)}`);
+      this.labels.set(3 + i, `X ${Math.round(px - a.l.x)}  Y ${Math.round(py - a.l.y)}`);
       a.label.position.set(this.fix(x + a.sx * f), this.fix(y + a.sy * f), 0); a.label.visible = Boolean(a.sx) && this.ppu > 76 && tips > 0; // на маленьком знаке подписям тесно
     });
-    this.tl.position.set(this.fix(L), this.fix(T + 36 * f), 0); this.bl.position.set(this.fix(L), this.fix(B - 38 * f), 0); this.br.position.set(this.fix(R), this.fix(B - 38 * f), 0);
-    const done = Math.round((1 - s / this.spread0) * 100); this.labels.set(2, done >= 100 ? 'ЗНАК СОБРАН' : `СЛОИ СВЕДЕНЫ НА ${done} %`);
+    this.tl.position.set(this.fix(L), this.fix(T + 36 * f), 0); this.bl.position.set(this.fix(L), this.fix(B - 38 * f), 0); this.br.position.set(this.fix(R), this.fix(B - 38 * f), 0); this.bl.visible = R - L > 218 * f; // на узкой рамке две подписи в одну строку не помещаются
+    const done = Math.round((1 - this.apart) * 100); this.labels.set(2, done >= 100 ? 'ЗНАК СОБРАН' : `СЛОИ СВЕДЕНЫ НА ${done} %`);
     all.forEach((o) => { o.geometry.setDrawRange(0, o.userData.n * 2); o.geometry.attributes.position.needsUpdate = true; });
   }
   fix(v) { return Math.round(v * this.dpr) / this.dpr; }
@@ -326,6 +286,7 @@ class Hero {
     this.camera.aspect = w / h; this.camera.zoom = this.ppu / one;
     this.camera.setViewOffset(w, h, w / 2 - this.cx, h / 2 - this.cy, w, h); this.camera.updateProjectionMatrix();
     this.hudCam.right = w; this.hudCam.top = h; this.hudCam.updateProjectionMatrix(); this.labels.scale(dpr, 11 * this.f);
+    this.host.classList.toggle('is-lite', this.level > 0); // стекло рядом тоже перестаёт размывать фон
     this.wake();
   }
   place(b, dt) {
@@ -339,15 +300,25 @@ class Hero {
     if (b.mesh.isInstancedMesh) { o.updateMatrix(); b.mesh.setMatrixAt(b.i, o.matrix); b.mesh.instanceMatrix.needsUpdate = true; } else { b.mesh.position.copy(o.position); b.mesh.rotation.copy(o.rotation); b.mesh.scale.copy(o.scale); }
   }
   move(dt) {
-    this.time += dt; this.bodies.forEach((b) => this.place(b, dt));
-    const d = this.dustPoints.geometry.attributes.position; for (let i = 2; i < d.array.length; i += 3) { d.array[i] += dt * 1.3; if (d.array[i] > 5) d.array[i] = FAR; } d.needsUpdate = true;
-    const p = this.p, calm = 1 - smooth(0.08, 0.4, p), back = smooth(0.42, 0.78, p) * 2.7; this.back = back;
-    this.setLayers(this.spread0 * (1 - smooth(0.02, 0.42, p)));
+    const p = this.p, calmDown = 1 - smooth(0.08, 0.4, p), back = smooth(0.42, 0.78, p) * 2.7; this.back = back;
+    // после заставки полёт набирает ход постепенно, а быстрая прокрутка его подгоняет
+    const push = dt ? Math.min(Math.abs(p - this.p0) / dt, 1.5) : 0; this.p0 = p;
+    this.run = damp(this.run, 1, 1.2, dt); this.rush = damp(this.rush, push, push > this.rush ? 8 : 2, dt);
+    const go = dt * this.run * (1 + this.rush * 0.8), fly = dt * this.run * (1 + this.rush * 6);
+    this.time += go; this.bodies.forEach((b) => this.place(b, fly));
+    const d = this.dustPoints.geometry.attributes.position; for (let i = 2; i < d.array.length; i += 3) { d.array[i] += fly * 1.3; if (d.array[i] > 5) d.array[i] = FAR; } d.needsUpdate = true;
+    this.setLayers(p);
+    const joined = p > JOIN.front[1] - 0.01; if (joined && !this.joined && dt) { this.snap = 1; this.sweep = -0.35; } this.joined = joined;
+    this.snap = damp(this.snap, 0, 4, dt);
     this.eye.lerp(this.pointer, 1 - Math.exp(-dt * 2.4));
-    this.camera.position.set(this.eye.x * 1.5 * calm, -this.eye.y * 0.9 * calm, CAM_Z + back); this.camera.lookAt(0, 0, 0);
+    const lag = (this.pointer.x - this.eye.x) * 0.06; // знак чуть опережает камеру: у него есть вес
+    this.camera.position.set(this.eye.x * 1.5 * calmDown, -this.eye.y * 0.9 * calmDown, CAM_Z + back); this.camera.lookAt(0, 0, 0);
     this.lens.uFocus.value = CAM_Z + back; this.camera.updateMatrixWorld();
-    this.mark.rotation.set(Math.sin(this.time * 0.35) * 0.035, Math.sin(this.time * 0.27) * 0.075 + this.eye.x * 0.1 * calm, 0); this.mark.updateMatrixWorld();
-    this.glint.value = ((this.time * 0.22) % 2.6) - 0.6;
+    const sway = 1 - calmDown * 0.4; // собранный знак покачивается свободнее
+    this.mark.rotation.set(Math.sin(this.time * 0.35) * 0.05 * sway + this.eye.y * 0.05, Math.sin(this.time * 0.27) * 0.12 * sway + (this.eye.x * 0.1 + lag) * calmDown + this.eye.x * 0.12 * (1 - calmDown), 0);
+    this.mark.scale.setScalar(1 + this.snap * this.snap * 0.022); this.mark.updateMatrixWorld();
+    this.sweep += dt * this.run * (0.22 + this.snap * 1.5); if (this.sweep > 2) this.sweep = -0.6; this.glint.value = this.sweep;
+    if (this.cursor) { this.cursor.x = damp(this.cursor.x, this.cursor.to, 16, dt); this.cursor.a = damp(this.cursor.a, 1, 6, dt); }
     this.drawGuides();
   }
   render() {
@@ -359,28 +330,18 @@ class Hero {
     r.autoClear = false; r.render(this.hud, this.hudCam); r.autoClear = true; // направляющие — поверх кадра
   }
   ready() {
-    this.move(0); this.render(); this.shown = true; this.host.classList.add('is-3d');
-    if (!REDUCED) this.loop();
+    this.move(0); this.render(); this.shown = true; this.host.classList.add('is-3d'); dispatchEvent(new Event('ww:3d'));
+    this.play = player(this.host, (dt) => { this.move(dt); this.render(); }, () => this.slower()); this.play.go();
+  }
+  /* кадры тяжёлые: сначала убираем размытие, потом снижаем чёткость; не помогло — останавливаем полёт, кадр меняется только при прокрутке */
+  slower() { const more = ++this.level <= 2; if (!more) this.level = 1; this.resize(); return more; }
+  get still() { return REDUCED || !this.play || this.play.still; }
+  point(x, y) { // курсор в координатах окна
+    const r = this.canvas.getBoundingClientRect(), to = (x - r.left) / (r.width || 1) * this.w;
+    this.pointer.set(x / innerWidth * 2 - 1, y / innerHeight * 2 - 1); if (this.cursor) this.cursor.to = to; else this.cursor = { x: to, to, a: 0 };
   }
   wake() { if (this.shown && !this.dead) { this.move(0); this.render(); } }
-  loop() {
-    let last = performance.now(), slow = 0, seen = 0; const tick = (now) => {
-      this.raf = 0; if (this.dead) return;
-      const ms = now - last;
-      if (this.phone && ms < 30) { this.raf = requestAnimationFrame(tick); return; } // на телефоне хватает 30 кадров в секунду
-      last = now;
-      if (!this.on || document.hidden) return;
-      // следим за скоростью: если кадры тяжёлые — снижаем чёткость, потом убираем размытие
-      // не помогло — останавливаем полёт, кадр обновляется только при прокрутке
-      if (ms < 1500 && (++seen > 20 || ms > 250)) {
-        slow = slow * 0.95 + (ms > 250 ? 0.3 : ms > (this.phone ? 48 : 30) ? 0.05 : 0);
-        if (slow > 0.6) { this.level++; slow = 0; seen = 0; if (this.level > 2) { this.still = true; this.level = 1; } this.resize(); if (this.still) return; }
-      }
-      this.move(Math.min(ms / 1000, 0.05)); this.render(); this.raf = requestAnimationFrame(tick);
-    };
-    this.go = () => { if (!this.raf && !this.dead && !this.still) { last = performance.now(); this.raf = requestAnimationFrame(tick); } }; this.go();
-  }
-  stop() { this.dead = true; this.host.classList.remove('is-3d'); this.canvas.remove(); this.renderer.dispose(); }
+  stop() { this.dead = true; if (this.play) this.play.dead = true; this.host.classList.remove('is-3d', 'is-lite'); dispatchEvent(new Event('ww:3d')); this.canvas.remove(); this.renderer.dispose(); }
 }
 
 /* ====================================================== запуск */
@@ -390,10 +351,8 @@ if (host) {
   try {
     hero = new Hero(host);
     new ResizeObserver(() => hero.resize()).observe(host);
-    new IntersectionObserver((e) => { hero.on = e[e.length - 1].isIntersecting; if (hero.on && hero.go) hero.go(); }).observe(host);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && hero.go) hero.go(); });
-    addEventListener('ww:hero', (e) => { hero.p = e.detail; if (REDUCED || hero.still) hero.wake(); });
-    if (matchMedia('(hover: hover) and (pointer: fine)').matches && !REDUCED) addEventListener('pointermove', (e) => hero.pointer.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1), { passive: true });
+    addEventListener('ww:hero', (e) => { hero.p = e.detail; if (hero.still) hero.wake(); });
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches && !REDUCED) addEventListener('pointermove', (e) => hero.point(e.clientX, e.clientY), { passive: true });
     hero.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); hero.stop(); });
     host.hero = hero; // нужен скрипту, который снимает картинку-заставку
   } catch (e) { console.warn('3D не запустилось, остаётся картинка', e); if (hero) hero.stop(); }

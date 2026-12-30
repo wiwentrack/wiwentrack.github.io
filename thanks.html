@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types ww; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Спасибо за заявку! — Wiwentrack</title>
@@ -29,8 +29,9 @@
 <meta name="twitter:description" content="Заявка отправлена. Wiwentrack ответит в течение 2 часов. А пока загляните на YouTube и в Telegram-канал.">
 <meta name="twitter:image" content="https://wiwentrack.github.io/img/og-image.jpg">
 <link rel="preload" href="fonts/oranienbaum-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=bac8d486">
-<script src="js/main.js?v=399513bd" defer></script>
+<link rel="preload" href="fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=22cc128a">
+<script src="js/main.js?v=b6016d46" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://wiwentrack.github.io/#wiwentrack", "name": "Wiwentrack", "description": "Дизайнер рекламных баннеров, карточек товаров для маркетплейсов и анимационных видео", "url": "https://wiwentrack.github.io/", "logo": "https://wiwentrack.github.io/img/logo.jpg", "image": "https://wiwentrack.github.io/img/og-image.jpg", "areaServed": "RU", "availableLanguage": "ru", "sameAs": ["https://www.youtube.com/@wiwentrack_money", "https://t.me/wiwentrack_money"], "knowsAbout": ["Рекламные баннеры", "Карточки товаров для маркетплейсов", "Инфографика", "Моушн-дизайн", "Анимационные видео"], "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "url": "https://t.me/wiwentrack", "availableLanguage": ["Russian"]}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://wiwentrack.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Заявка отправлена", "item": "https://wiwentrack.github.io/thanks.html"}]}</script>
 </head>
@@ -50,25 +51,25 @@
 <main id="main">
   <section class="phero phero--thanks center"><div class="phero__frame"><div class="phero__in">
     <nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="index.html">Главная</a></li><li><span aria-current="page">Заявка отправлена</span></li></ol></nav>
-    <img class="thanks__emblem" src="img/emblem-900.webp" alt="Логотип Wiwentrack" width="900" height="504">
+    <div class="thanks__emblem"><div class="float"><img src="img/emblem-900.webp" alt="Логотип Wiwentrack" width="900" height="504"><i class="glint cut-emblem" aria-hidden="true"></i></div></div>
     <h1>Спасибо<span data-thanks-name></span>.</h1>
     <p>Как только заявка придёт мне в Telegram, отвечу в течение двух часов.</p>
     <div class="tg-step" data-tg-fallback hidden>
       <p><b>Последний шаг:</b> в Telegram открылся чат с @wiwentrack и готовым текстом заявки — нажмите «Отправить». Если чат не открылся, нажмите кнопку ниже.</p>
       <a class="btn btn--red" href="https://t.me/wiwentrack" data-tg-fallback-link target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.6l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 3c.9-.3 1.7.2 1.4 1.3z"/></svg> Отправить заявку в Telegram</a>
     </div>
-    <div class="btns"><a class="btn btn--light" href="https://t.me/wiwentrack" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.6l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 3c.9-.3 1.7.2 1.4 1.3z"/></svg> Написать @wiwentrack</a><a class="btn btn--light" href="index.html">На главную</a></div>
+    <div class="btns"><a class="btn btn--light" href="https://t.me/wiwentrack" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.6l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 3c.9-.3 1.7.2 1.4 1.3z"/></svg> Написать @wiwentrack</a><a class="btn btn--line" href="index.html">На главную</a></div>
   </div></div></section>
   <section class="sec"><div class="wrap">
     <header class="top"><h2>Пока ждёте</h2></header>
-    <div class="big-links"><a class="big-link rv" href="https://www.youtube.com/@wiwentrack_money" target="_blank" rel="noopener"><b>YouTube</b><span>@wiwentrack_money</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="big-link rv" href="https://t.me/wiwentrack_money" target="_blank" rel="noopener"><b>Telegram-канал</b><span>@wiwentrack_money</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="big-link rv" href="https://t.me/wiwentrack" target="_blank" rel="noopener"><b>Переговоры</b><span>@wiwentrack</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+    <div class="big-links"><a class="big-link rv" href="https://www.youtube.com/@wiwentrack_money" target="_blank" rel="noopener"><b>YouTube</b><span>@wiwentrack_money</span><svg class="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="big-link rv" href="https://t.me/wiwentrack_money" target="_blank" rel="noopener"><b><span class="nb">Telegram-канал</span></b><span>@wiwentrack_money</span><svg class="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="big-link rv" href="https://t.me/wiwentrack" target="_blank" rel="noopener"><b>Переговоры</b><span>@wiwentrack</span><svg class="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
   </div></section>
 </main>
 <footer class="footer">
   <div class="wrap footer__in">
     <a class="brand" href="index.html" aria-label="Wiwentrack — на главную"><img src="img/mark.webp" alt="" width="224" height="100" loading="lazy"><b>Wiwentrack</b></a>
     <nav aria-label="Разделы сайта"><a href="index.html#services">Услуги</a><a href="cases.html">Кейсы</a><a href="reviews.html">Отзывы</a><a href="contacts.html">Контакты</a><a href="index.html#order" data-open-modal="footer">Заявка</a></nav>
-    <nav aria-label="Я в сети"><a href="https://www.youtube.com/@wiwentrack_money" target="_blank" rel="noopener">YouTube</a><a href="https://t.me/wiwentrack_money" target="_blank" rel="noopener">Telegram-канал</a><a href="https://t.me/wiwentrack" target="_blank" rel="noopener">@wiwentrack</a></nav>
+    <nav aria-label="Я в сети"><a href="https://www.youtube.com/@wiwentrack_money" target="_blank" rel="noopener">YouTube</a><a href="https://t.me/wiwentrack_money" target="_blank" rel="noopener"><span class="nb">Telegram-канал</span></a><a href="https://t.me/wiwentrack" target="_blank" rel="noopener">@wiwentrack</a></nav>
   </div>
   <div class="wrap footer__bottom"><span>© <span data-year>2026</span> Wiwentrack. Баннеры, карточки, анимация</span><a href="privacy.html">Политика конфиденциальности</a></div>
 </footer>

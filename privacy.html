@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types ww; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Политика конфиденциальности — Wiwentrack</title>
@@ -29,8 +29,9 @@
 <meta name="twitter:description" content="Политика обработки персональных данных сайта Wiwentrack: какие данные мы получаем через форму заявки, зачем и как их защищаем.">
 <meta name="twitter:image" content="https://wiwentrack.github.io/img/og-image.jpg">
 <link rel="preload" href="fonts/oranienbaum-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=bac8d486">
-<script src="js/main.js?v=399513bd" defer></script>
+<link rel="preload" href="fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=22cc128a">
+<script src="js/main.js?v=b6016d46" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://wiwentrack.github.io/#wiwentrack", "name": "Wiwentrack", "description": "Дизайнер рекламных баннеров, карточек товаров для маркетплейсов и анимационных видео", "url": "https://wiwentrack.github.io/", "logo": "https://wiwentrack.github.io/img/logo.jpg", "image": "https://wiwentrack.github.io/img/og-image.jpg", "areaServed": "RU", "availableLanguage": "ru", "sameAs": ["https://www.youtube.com/@wiwentrack_money", "https://t.me/wiwentrack_money"], "knowsAbout": ["Рекламные баннеры", "Карточки товаров для маркетплейсов", "Инфографика", "Моушн-дизайн", "Анимационные видео"], "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "url": "https://t.me/wiwentrack", "availableLanguage": ["Russian"]}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://wiwentrack.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Политика конфиденциальности", "item": "https://wiwentrack.github.io/privacy.html"}]}</script>
 </head>
@@ -55,7 +56,7 @@
     <p>Настоящая политика описывает, как сайт Wiwentrack (далее — «Сайт», «мы») обрабатывает персональные данные посетителей. Оператор персональных данных — владелец Сайта, дизайнер Wiwentrack. Используя Сайт и отправляя формы, вы соглашаетесь с этой политикой.</p>
     <h2>2. Какие данные мы собираем</h2>
     <ul><li>Имя, номер телефона и имя пользователя в Telegram — когда вы заполняете форму заявки.</li>
-      <li>Технические данные, которые браузер передаёт серверу автоматически (IP-адрес, тип браузера), — в журналах хостинга.</li></ul>
+      <li>Технические данные, которые браузер передаёт серверу автоматически (<span class="nb">IP-адрес</span>, тип браузера), — в журналах хостинга.</li></ul>
     <h2>3. Цели обработки</h2>
     <ul><li>Связаться с вами по заявке, обсудить задачу, сроки и стоимость.</li><li>Защищать Сайт от спама и злоупотреблений.</li></ul>
     <h2>4. Как передаются заявки</h2>
@@ -74,7 +75,7 @@
   <div class="wrap footer__in">
     <a class="brand" href="index.html" aria-label="Wiwentrack — на главную"><img src="img/mark.webp" alt="" width="224" height="100" loading="lazy"><b>Wiwentrack</b></a>
     <nav aria-label="Разделы сайта"><a href="index.html#services">Услуги</a><a href="cases.html">Кейсы</a><a href="reviews.html">Отзывы</a><a href="contacts.html">Контакты</a><a href="index.html#order" data-open-modal="footer">Заявка</a></nav>
-    <nav aria-label="Я в сети"><a href="https://www.youtube.com/@wiwentrack_money" target="_blank" rel="noopener">YouTube</a><a href="https://t.me/wiwentrack_money" target="_blank" rel="noopener">Telegram-канал</a><a href="https://t.me/wiwentrack" target="_blank" rel="noopener">@wiwentrack</a></nav>
+    <nav aria-label="Я в сети"><a href="https://www.youtube.com/@wiwentrack_money" target="_blank" rel="noopener">YouTube</a><a href="https://t.me/wiwentrack_money" target="_blank" rel="noopener"><span class="nb">Telegram-канал</span></a><a href="https://t.me/wiwentrack" target="_blank" rel="noopener">@wiwentrack</a></nav>
   </div>
   <div class="wrap footer__bottom"><span>© <span data-year>2026</span> Wiwentrack. Баннеры, карточки, анимация</span><a href="privacy.html">Политика конфиденциальности</a></div>
 </footer>
@@ -82,22 +83,23 @@
   <div class="modal__box form-box">
     <button class="modal__x" type="button" aria-label="Закрыть">&times;</button>
     <h2 id="modal-title">Обсудим проект</h2>
-    <form class="form" data-lead-form novalidate>
+    <form class="form" data-lead-form method="dialog" novalidate>
+  <noscript><p class="form__note">Форма работает, когда включён JavaScript. Без него напишите мне в Telegram: <a href="https://t.me/wiwentrack" target="_blank" rel="noopener">@wiwentrack</a></p></noscript>
   <input type="hidden" name="source" value="modal">
   <div class="hp"><label>Не заполняйте это поле <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="field"><label for="m-name">Ваше имя *</label>
-    <input id="m-name" name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться" aria-describedby="m-name-err" required>
+    <input id="m-name" name="name" type="text" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться" aria-describedby="m-name-err" required>
     <div class="err" id="m-name-err">Укажите имя</div></div>
   <div class="field"><label for="m-phone">Телефон *</label>
     <input id="m-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="m-phone-hint m-phone-err" required>
     <div class="hint" id="m-phone-hint">Не из России? Начните с «+» и кода страны</div>
     <div class="err" id="m-phone-err">Проверьте номер: код страны и все цифры</div></div>
   <div class="field"><label for="m-tg">Telegram (необязательно)</label>
-    <input id="m-tg" name="telegram" type="text" placeholder="@username"></div>
+    <input id="m-tg" name="telegram" type="text" maxlength="80" placeholder="@username"></div>
   <div class="field"><label for="m-topic">Что нужно</label>
     <select id="m-topic" name="topic"><option>Рекламный баннер</option><option>Карточка товара для маркетплейса</option><option>Анимационное видео</option><option>Видеообложка для карточки</option><option>Комплексное оформление</option><option>Другое</option></select></div>
   <label class="agree"><input type="checkbox" name="agree" required> <span>Соглашаюсь с <a href="privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a> и обработкой персональных данных</span></label>
-  <button class="btn btn--red btn--block" type="submit">Отправить заявку <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+  <button class="btn btn--red btn--block" type="submit">Отправить заявку <svg class="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
   <p class="form__note">Заявка откроется в Telegram — останется нажать «Отправить». Отвечу в течение 2 часов.</p>
 </form>
   </div>

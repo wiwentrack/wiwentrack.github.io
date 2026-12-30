@@ -1,230 +1,128 @@
-/* WIWENTRACK — 3D-сцена страницы 404 «сход с трассы» (three.js). Сборка: npm run build → js/scene3d.js */
+/* WIWENTRACK — страница 404: цифры из трёх слоёв, как логотип, в том же потоке карточек.
+   Слои расходятся у курсора и по очереди сами; по цифре можно щёлкнуть, и она провернётся.
+   Сборка: npm run build → js/scene3d.js. До загрузки на этом месте обычная надпись «404». */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import DIGITS from './digits.json';
+import { REDUCED, SMALL, clamp, smooth, mix, damp, seeded, slab, dash, calm, lacquer, black, steel, studio, player } from './kit.js';
 
-const RED = 0xe10600;
-const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const MOBILE = window.matchMedia('(max-width: 900px)').matches;
+const CAM_Z = 14, FOV = 30, FAR = -40, NEAR = 11, SIZE = 3.4, GAP = 0.05; // SIZE — кегль надписи в единицах сцены, GAP — разрядка, как в стилях
 
-/* ====================================================== сцена-обвязка */
-function makeStage(host, { fov = 35, maxDpr = 2 } = {}) {
-  const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-hidden', 'true');
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  } catch (e) { return null; }
-  if (!renderer.getContext()) return null;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : maxDpr));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
-  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 200);
-  host.appendChild(canvas);
-
-  // курсор отслеживаем по всему окну: на первом экране сцена лежит под текстом
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  window.addEventListener('pointermove', (e) => {
-    const r = host.getBoundingClientRect();
-    if (e.clientY < r.top || e.clientY > r.bottom) return;
-    pointer.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-    pointer.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-  }, { passive: true });
-
-  let onResize = null;
-  function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    if (onResize) onResize(w, h); else camera.updateProjectionMatrix();
-    start(); // смена размера стирает холст — рисуем новый кадр
-  }
-  new ResizeObserver(resize).observe(canvas);
-
-  // показываем 3D только после проверки, что кадр действительно нарисован
-  let verified = false, failed = false, tries = 0;
-  const gl = renderer.getContext();
-  function verify() {
-    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
-    if (w < 8 || h < 8) return;
-    tries++;
-    // шесть строк пикселей вместо всего кадра: полный кадр — это десятки мегабайт и рывок на старте
-    const row = new Uint8Array(w * 4);
-    let lit = 0;
-    try {
-      for (let k = 1; k <= 6; k++) {
-        gl.readPixels(0, Math.floor((h * k) / 7), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
-        for (let i = 3; i < row.length; i += 16) if (row[i] > 8 && row[i - 3] + row[i - 2] + row[i - 1] > 45) lit++;
-      }
-    } catch (e) { return giveUp(); }
-    if (lit > (w * 6) / 4 * 0.02) { verified = true; host.classList.add('is-3d'); return; }
-    if (tries >= 40) giveUp();
-  }
-  function giveUp() {
-    failed = true; visible = false;
-    if (raf) cancelAnimationFrame(raf);
-    host.classList.remove('is-3d'); canvas.remove();
-    try { renderer.dispose(); } catch (e) { }
-  }
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); giveUp(); });
-
-  let visible = true, raf = 0, tick = null, last = performance.now(), elapsed = 0;
-  function loop(now) {
-    raf = 0;
-    if (failed) return;
-    const dt = Math.max(0, Math.min((now - last) / 1000, 0.05)); last = now; elapsed += dt;
-    pointer.x += (pointer.tx - pointer.x) * 0.05;
-    pointer.y += (pointer.ty - pointer.y) * 0.05;
-    if (tick) tick(elapsed, dt, pointer);
-    renderer.render(scene, camera);
-    if (!verified) verify();
-    if (failed) return;
-    if ((visible && !REDUCED) || (!verified && tries < 40)) raf = requestAnimationFrame(loop);
-  }
-  function start() { if (!raf && !failed) { last = performance.now(); raf = requestAnimationFrame(loop); } }
-  new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible) start(); }).observe(host);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && visible) start(); });
-
-  resize(); start();
-  return {
-    scene, camera, renderer, host, canvas,
-    set onTick(fn) { tick = fn; },
-    set onResize(fn) { onResize = fn; resize(); },
-    kick() { start(); },
-    settle(sec) { if (REDUCED && tick) { tick(sec, sec, pointer); start(); } },
-  };
-}
-
-/* ====================================================== материалы и текстуры */
-const redMetal = () => new THREE.MeshPhysicalMaterial({ color: RED, metalness: 0.7, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12, emissive: 0x2a0000 });
-const chrome = () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: 0.12, clearcoat: 1 });
-
-function canvasTex(w, h, draw, repeat, scale = 1) {
-  const c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale;
-  const g = c.getContext('2d'); g.scale(scale, scale);
-  draw(g, w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
-  return t;
-}
-
-const TEX = {};
-function textures() {
-  if (TEX.road) return TEX;
-  TEX.kerbV = canvasTex(16, 128, (g, w, h) => { g.fillStyle = '#d40500'; g.fillRect(0, 0, w, 64); g.fillStyle = '#cfcfd4'; g.fillRect(0, 64, w, 64); }, true);
-  TEX.road = canvasTex(128, 256, (g, w, h) => {
-    g.fillStyle = '#18181c'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1400; i++) { const v = 20 + Math.random() * 30; g.fillStyle = `rgba(${v},${v},${v + 4},.6)`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
-    g.fillStyle = '#e10600'; g.fillRect(4, 0, 4, h); g.fillRect(w - 8, 0, 4, h);
-    g.fillStyle = '#f4f4f6'; g.fillRect(w / 2 - 3, 0, 6, h * 0.45);
-  }, true);
-  TEX.glow = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff1a0a'; g.fillRect(4, 0, 4, h); g.fillRect(w - 8, 0, 4, h); g.fillStyle = '#555'; g.fillRect(w / 2 - 3, 0, 6, h * 0.45); }, true);
-  TEX.glow.colorSpace = THREE.SRGBColorSpace;
-  return TEX;
-}
-function glowSprite(size, color = 'rgba(225,6,0,1)', opacity = 0.5) {
-  const t = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, color); gr.addColorStop(.35, color.replace(/[\d.]+\)$/, '.35)')); gr.addColorStop(1, color.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
-  s.scale.set(size, size, 1); return s;
-}
-/* Лента вдоль кривой: ширина w, смещение от оси off, v-координата — по длине */
-function ribbon(curve, w, off, mat, { segs = 600, y = 0, vScale = 1 } = {}) {
-  const len = curve.getLength(), pos = [], uv = [], idx = [], up = new THREE.Vector3(0, 1, 0);
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs, p = curve.getPointAt(u % 1), t = curve.getTangentAt(u % 1);
-    const side = new THREE.Vector3().crossVectors(t, up).normalize();
-    const a = p.clone().addScaledVector(side, off - w / 2), b = p.clone().addScaledVector(side, off + w / 2);
-    pos.push(a.x, a.y + y, a.z, b.x, b.y + y, b.z);
-    const v = u * len * vScale; uv.push(0, v, 1, v);
-    if (i < segs) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx); g.computeVertexNormals();
-  return new THREE.Mesh(g, mat);
-}
-
-/* ====================================================== 404: сход с трассы */
-function digitShape(ch) {
-  const s = new THREE.Shape();
-  if (ch === '0') {
-    rrPath(s, -0.75, -1.1, 1.5, 2.2, 0.7);
-    const hole = new THREE.Path(); rrPath(hole, -0.32, -0.62, 0.64, 1.24, 0.3, true); s.holes.push(hole);
-  } else {
-    s.moveTo(0.15, 1.1); s.lineTo(0.62, 1.1); s.lineTo(0.62, -0.08); s.lineTo(0.85, -0.08); s.lineTo(0.85, -0.5);
-    s.lineTo(0.62, -0.5); s.lineTo(0.62, -1.1); s.lineTo(0.12, -1.1); s.lineTo(0.12, -0.5); s.lineTo(-0.85, -0.5); s.lineTo(-0.85, -0.12); s.closePath();
-    const h = new THREE.Path(); h.moveTo(0.12, -0.08); h.lineTo(0.12, 0.55); h.lineTo(-0.36, -0.08); h.closePath(); s.holes.push(h);
-  }
-  return s;
-}
-function rrPath(p, x, y, w, h, r, rev) {
-  if (!rev) { p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.quadraticCurveTo(x + w, y, x + w, y + r); p.lineTo(x + w, y + h - r); p.quadraticCurveTo(x + w, y + h, x + w - r, y + h); p.lineTo(x + r, y + h); p.quadraticCurveTo(x, y + h, x, y + h - r); p.lineTo(x, y + r); p.quadraticCurveTo(x, y, x + r, y); }
-  else { p.moveTo(x + r, y); p.quadraticCurveTo(x, y, x, y + r); p.lineTo(x, y + h - r); p.quadraticCurveTo(x, y + h, x + r, y + h); p.lineTo(x + w - r, y + h); p.quadraticCurveTo(x + w, y + h, x + w, y + h - r); p.lineTo(x + w, y + r); p.quadraticCurveTo(x + w, y, x + w - r, y); p.lineTo(x + r, y); }
-}
-function cone() {
-  const g = new THREE.Group();
-  const orange = new THREE.MeshPhysicalMaterial({ color: RED, roughness: 0.4, clearcoat: 0.6 });
-  const white = new THREE.MeshPhysicalMaterial({ color: 0xf4f4f6, roughness: 0.4 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.28, 0.8, 32, 1, true), orange); body.position.y = 0.45; g.add(body);
-  [0.3, 0.55].forEach((y) => { const r = 0.28 - (y - 0.05) * 0.29; const band = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.035, r + 0.005, 0.1, 32, 1, true), white); band.position.y = y; g.add(band); });
-  const foot = new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.07, 0.7, 3, 0.03), orange); foot.position.y = 0.035; g.add(foot);
-  return g;
-}
-function crashScene(host) {
-  const st = makeStage(host, { fov: 30 });
-  if (!st) return;
-  const { scene, camera } = st;
-  const T = textures();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x220000, 0.7));
-  const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(4, 8, 6); scene.add(key);
-  const redL = new THREE.PointLight(RED, 70, 16); redL.position.set(-3, 2, 3); scene.add(redL);
-
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-9, 0, 0), new THREE.Vector3(-3, 0, 0), new THREE.Vector3(3, 0, 0), new THREE.Vector3(9, 0, 0)]);
-  const road = ribbon(curve, 1.6, 0, new THREE.MeshStandardMaterial({ map: T.road, roughness: 0.9, envMapIntensity: 0.12, emissive: 0xffffff, emissiveMap: T.glow, emissiveIntensity: 1 }), { segs: 80, vScale: 0.5 });
-  road.position.set(0, -1.3, 0.8); scene.add(road);
-  const kerbMat = new THREE.MeshStandardMaterial({ map: T.kerbV, roughness: 0.8, envMapIntensity: 0.15, emissive: 0xffffff, emissiveMap: T.kerbV, emissiveIntensity: 0.05 });
-  [-0.9, 0.9].forEach((o) => { const k = ribbon(curve, 0.2, o, kerbMat, { segs: 80, y: 0.01, vScale: 2 }); k.position.copy(road.position); scene.add(k); });
-  const digits = ['4', '0', '4'].map((ch, i) => {
-    const g = new THREE.ExtrudeGeometry(digitShape(ch), { depth: 0.55, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.05, bevelSegments: 4, curveSegments: 24 });
-    g.center();
-    const m = new THREE.Mesh(g, i === 1 ? chrome() : redMetal());
-    m.position.set((i - 1) * 2.05, 0.2, 0); scene.add(m); return m;
+/* контур цифры → форма для выдавливания; начало координат в середине цифры */
+function shapes({ adv, path }, mid) {
+  const p = new THREE.ShapePath(), X = (x) => (x - adv / 2) * SIZE, Y = (y) => (y - mid) * SIZE;
+  path.forEach(([c, x1, y1, x2, y2]) => {
+    if (c === 'M') p.moveTo(X(x1), Y(y1)); else if (c === 'L') p.lineTo(X(x1), Y(y1)); else p.quadraticCurveTo(X(x1), Y(y1), X(x2), Y(y2));
   });
-  const cones = [[-3.4, -1.3, 1.6, 0], [3.3, -1.3, 1.2, 0], [1.3, -1.12, 2.6, 1]].map(([x, y, z, fallen]) => {
-    const c = cone(); c.position.set(x, y, z); if (fallen) { c.rotation.set(0, 0.7, Math.PI / 2.1); c.position.y = -1.0; } c.scale.setScalar(0.9); scene.add(c); return c;
-  });
+  return p.toShapes();
+}
+/* шлифованный металл, как у надписи в логотипе: светлый верх, тёмный горизонт, светлый низ */
+function sheen() {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 256);
+  [[0, '#ffffff'], [0.3, '#dfe3e6'], [0.53, '#8b9299'], [0.56, '#f4f6f7'], [0.8, '#c3c9ce'], [1, '#eef0f2']].forEach(([a, b]) => q.addColorStop(a, b)); g.fillStyle = q; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function lay(g) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5, clamp(p.getY(i) / SIZE / 0.74 + 0.5, 0.01, 0.99)); }
+/* пружина: догоняет цель, чуть перелетает и успокаивается. Шаг мелкий, поэтому ход одинаков при любой частоте кадров */
+function spring(k, c) {
+  return { x: 0, v: 0, to: 0, step(dt) { for (let n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; n--;) { this.v += ((this.to - this.x) * k - this.v * c) * h; this.x += this.v * h; } return this.x; } };
+}
 
-  scene.add(glowSprite(5.5, 'rgba(225,6,0,1)', 0.35));
-
-  let glitch = 0;
-  st.onTick = (t, dt, p) => {
-    camera.position.set(Math.sin(t * 0.2) * 0.25 + p.x * 0.7, 1.6 - p.y * 0.4, 10);
-    camera.lookAt(0, -0.3, 0);
-    if (!REDUCED && Math.random() < 0.006) glitch = 0.16;
-    glitch = Math.max(glitch - dt, 0);
-    digits.forEach((d, i) => {
-      d.position.y = 0.2 + Math.sin(t * 1.3 + i * 1.2) * 0.05;
-      d.rotation.y = Math.sin(t * 0.7 + i) * 0.16;
-      d.position.x = (i - 1) * 2.05 + (glitch ? (Math.random() - 0.5) * 0.25 : 0);
+class Lost {
+  constructor(host) {
+    this.host = host; this.frame = host.closest('.phero__frame'); this.text = host.querySelector('.poster-img');
+    const canvas = this.canvas = document.createElement('canvas'); canvas.className = 'lost'; canvas.setAttribute('aria-hidden', 'true');
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.06;
+    this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2('#170609', 0.026); studio(this.renderer, this.scene);
+    this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
+    this.time = 0; this.run = 0; this.level = 0; this.mouse = null; this.pointer = new THREE.Vector2(); this.eye = new THREE.Vector2();
+    this.digits(); this.flow(); this.frame.prepend(canvas); this.resize();
+  }
+  digits() {
+    const map = sheen(), face = calm(new THREE.MeshPhysicalMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.4, metalness: 0.15, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.42 }));
+    const red = lacquer(), dark = black(); red.emissive.set('#5a0406'); [face, red, dark].forEach((m) => { m.fog = false; });
+    const coat = [[face, 0.16, 0.012, 1], [red, 0.18, 0.05, 0], [dark, 0.18, 0.09, -1]]; // материал, толщина, насколько слой шире буквы, место
+    const { asc, desc, glyphs } = DIGITS; this.mid = 0.35; // середина цифр — на половине их высоты
+    this.adv = glyphs[4].adv * 2 + glyphs[0].adv + GAP * 2; this.base = asc / (asc + desc);
+    let x = -this.adv / 2; const made = {};
+    this.list = ['4', '0', '4'].map((ch, i) => {
+      const g = new THREE.Group(), adv = glyphs[ch].adv, home = (x + adv / 2) * SIZE; x += adv + GAP;
+      made[ch] = made[ch] || coat.map(([, depth, size]) => { const q = new THREE.ExtrudeGeometry(shapes(glyphs[ch], this.mid), { depth, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelOffset: size - 0.03, bevelSegments: 4, curveSegments: 14 }); q.translate(0, 0, -depth / 2); lay(q); return q; });
+      const layers = coat.map(([mat, , , place], k) => { const m = new THREE.Mesh(made[ch][k], mat); m.userData.place = place; g.add(m); return m; });
+      g.position.x = home; this.scene.add(g);
+      return { g, layers, home, open: spring(46, 7), turn: spring(26, 4.6), tilt: spring(30, 6), i };
     });
-    cones[2].rotation.y = 0.7 + Math.sin(t * 0.9) * 0.05;
-  };
-  st.settle(1);
+  }
+  flow() {
+    const rnd = seeded(19), small = SMALL.matches; this.bodies = []; this.o = new THREE.Object3D();
+    [[slab(1.5, 1.5, 0.15, 0.24), lacquer(), small ? 7 : 13, 1], [slab(1.2, 1.6, 0.15, 0.24), black(), small ? 3 : 6, 1], [slab(2.1, 1.1, 0.15, 0.24), lacquer(), small ? 5 : 10, 1], [dash(), steel(), small ? 14 : 30, 0.36], [slab(1, 1, 0.24, 0.2), lacquer(), small ? 12 : 26, 0.17]].forEach(([geo, mat, n, size]) => {
+      const mesh = new THREE.InstancedMesh(geo, mat, n); mesh.frustumCulled = false; this.scene.add(mesh);
+      for (let i = 0; i < n; i++) this.bodies.push({ mesh, i, s: size * (0.7 + rnd() * 0.7), a: rnd() * 6.28, r: (size === 1 ? 4.6 : 3.2) + rnd() * 6, z: mix(FAR, NEAR, rnd()), v: 0.8 + rnd() * (size === 1 ? 0.5 : 1), ph: rnd() * 6.28, spin: (rnd() - 0.5) * (size === 1 ? 0.5 : 1.4), rx: rnd() * 6.28, ry: rnd() * 6.28, rz: rnd() * 6.28 });
+    });
+  }
+  resize() {
+    const w = this.frame.clientWidth, h = this.frame.clientHeight; if (!w || !h) return;
+    const small = SMALL.matches, dpr = Math.min(devicePixelRatio || 1, small ? 1.4 : 1.75) * [1, 0.8, 0.62][this.level];
+    this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false);
+    // объёмные цифры встают ровно на место надписи: тот же шрифт, тот же кегль, та же строка
+    const q = document.createRange(); q.selectNodeContents(this.text); const t = q.getBoundingClientRect(), f = this.frame.getBoundingClientRect();
+    const size = parseFloat(getComputedStyle(this.text).fontSize), cx = t.left + (t.width - GAP * size) / 2 - f.left, // разрядка стоит и после последней цифры
+      cy = t.top + t.height * this.base - this.mid * size - f.top;
+    this.w = w; this.h = h; this.cx = cx; this.cy = cy; this.ppu = size / SIZE;
+    const one = h / 2 / Math.tan(FOV * Math.PI / 360) / CAM_Z; this.camera.aspect = w / h; this.camera.zoom = this.ppu / one;
+    this.camera.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h); this.camera.updateProjectionMatrix();
+    this.move(0); this.render();
+  }
+  move(dt) {
+    this.run = damp(this.run, 1, 1.4, dt); const go = dt * this.run, t = this.time += go;
+    this.bodies.forEach((b) => {
+      b.z += go * b.v * 1.5; if (b.z > NEAR) { b.z = FAR; b.a += 2.4; }
+      const o = this.o, r = b.r + smooth(-14, -2, b.z) * 1.4, a = b.a + b.z * 0.014 + Math.sin(t * 0.13 + b.ph) * 0.1;
+      o.position.set(Math.cos(a) * r * 1.3, Math.sin(a) * r * 0.74 - 0.8, b.z); o.rotation.set(b.rx + t * b.spin, b.ry + t * b.spin * 0.8, b.rz + t * b.spin * 0.35);
+      o.scale.setScalar(Math.max(0.0001, b.s * smooth(FAR, FAR + 12, b.z))); o.updateMatrix(); b.mesh.setMatrixAt(b.i, o.matrix); b.mesh.instanceMatrix.needsUpdate = true;
+    });
+    this.eye.lerp(this.pointer, 1 - Math.exp(-dt * 2.6));
+    this.camera.position.set(this.eye.x * 1.1, -this.eye.y * 0.7, CAM_Z); this.camera.lookAt(0, 0, 0);
+    this.list.forEach((d) => {
+      // слои раскрываются у курсора; без курсора волна сама проходит по цифрам
+      const near = this.mouse ? Math.exp(-Math.pow(Math.hypot(this.mouse.x - d.home, this.mouse.y * 0.7) / 1.5, 2)) : 0, wave = Math.pow(Math.max(0, Math.sin(t * 0.75 - d.i * 0.9)), 6);
+      d.open.to = Math.max(near, wave * 0.75); const s = d.open.step(dt);
+      if (this.mouse) d.tilt.to = clamp((this.mouse.x - d.home) * 0.13, -0.4, 0.4) * smooth(4, 1, Math.abs(this.mouse.x - d.home)); else d.tilt.to = 0;
+      const lean = d.tilt.step(dt), turn = d.turn.step(dt);
+      d.g.rotation.set(Math.sin(t * 0.6 + d.i * 1.3) * 0.06 * this.run, -0.2 * s + lean + turn + Math.sin(t * 0.5 + d.i) * 0.1 * this.run, 0);
+      d.g.position.y = Math.sin(t * 0.9 + d.i * 1.1) * 0.05 * this.run; d.g.position.z = s * 0.5;
+      d.layers.forEach((m) => { const p = m.userData.place; m.position.set((p - 1) * s * -0.1, p * s * 0.14, p * (0.17 + s * 0.6)); });
+    });
+  }
+  render() { this.renderer.render(this.scene, this.camera); }
+  /* курсор: точка на плоскости цифр */
+  point(x, y) {
+    const f = this.frame.getBoundingClientRect(); this.pointer.set(clamp((x - f.left) / f.width * 2 - 1, -1, 1), clamp((y - f.top) / f.height * 2 - 1, -1, 1));
+    this.mouse = { x: (x - f.left - this.cx) / this.ppu, y: -(y - f.top - this.cy) / this.ppu };
+  }
+  hit() { // щелчок по цифре: она делает оборот
+    if (!this.mouse || Math.abs(this.mouse.y) > SIZE * 0.45) return;
+    const d = this.list.find((q) => Math.abs(this.mouse.x - q.home) < SIZE * 0.26); if (d) d.turn.to += Math.PI * 2 * (this.mouse.x < d.home ? -1 : 1);
+  }
+  slower() { const more = ++this.level <= 2; if (!more) this.level = 2; this.resize(); return more; }
+  start() {
+    this.frame.classList.add('is-3d'); this.play = player(this.frame, (dt) => { this.move(dt); this.render(); }, () => this.slower()); this.play.go();
+  }
+  stop() { if (this.play) this.play.dead = true; this.frame.classList.remove('is-3d'); this.canvas.remove(); this.renderer.dispose(); }
 }
-
 
 /* ====================================================== запуск */
-document.querySelectorAll('[data-scene="crash"]').forEach((host) => {
-  try { crashScene(host); } catch (e) {
-    console.warn('3D scene failed', e);
-    host.classList.remove('is-3d'); const c = host.querySelector('canvas'); if (c) c.remove();
-  }
+const host = document.querySelector('[data-scene="crash"]');
+if (host) document.fonts.ready.then(() => {
+  let lost = null;
+  try {
+    lost = new Lost(host); lost.start(); host.lost = lost; // для проверок
+    new ResizeObserver(() => lost.resize()).observe(lost.frame);
+    if (!REDUCED) {
+      addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') lost.point(e.clientX, e.clientY); }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { lost.mouse = null; });
+      host.addEventListener('click', (e) => { const had = lost.mouse; lost.point(e.clientX, e.clientY); lost.hit(); if (!had) lost.mouse = null; });
+    }
+    lost.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost.stop(); });
+  } catch (e) { console.warn('3D не запустилось, остаётся надпись', e); if (lost) lost.stop(); }
 });

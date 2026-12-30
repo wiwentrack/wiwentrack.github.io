@@ -1,4 +1,4 @@
-/* Снимает со сцены первого экрана неподвижные картинки: заставку (компьютер, телефон) и фон внутренних страниц.
+/* Снимает со сцены первого экрана неподвижные картинки: заставку (компьютер, планшет, высокий и низкий телефон) и фон внутренних страниц.
    Нужны Playwright с Chromium и Pillow. Запуск из корня: node _build/posters.js   (PYTHON=путь — если pillow в другом окружении) */
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -6,7 +6,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', webp: 'image/webp', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
 // Заставка снимается с настоящей страницы: рамка логотипа встаёт между заголовком, карточкой и кнопками, как у посетителя.
 // имя, окно, увеличение, качество, только поток карточек (фон внутренних страниц: без логотипа, рамки и светлой карточки)
-const SHOTS = [['hero-poster', 1440, 860, 1.12, 80], ['hero-poster-l', 1024, 768, 1.4, 78], ['hero-poster-t', 768, 1024, 1.4, 78], ['hero-poster-m', 390, 844, 2, 78], ['flow', 1600, 800, 1, 74, true]];
+const SHOTS = [['hero-poster', 1440, 860, 1.12, 80], ['hero-poster-l', 1024, 768, 1.4, 78], ['hero-poster-t', 768, 1024, 1.4, 78], ['hero-poster-m', 390, 844, 2, 78], ['hero-poster-s', 390, 700, 2, 78], ['flow', 1600, 800, 1, 74, true]];
 const HIDE = '.header, .lab, .fab, .totop, .dock, .bar, .story__frame::after, .story__pin::after { visibility: hidden !important; } .scene { opacity: 1 !important; }';
 
 (async () => {
@@ -24,8 +24,7 @@ const HIDE = '.header, .lab, .fab, .totop, .dock, .bar, .story__frame::after, .s
     await p.waitForTimeout(1500); // догружаются картинки на карточках
     await p.evaluate((bare) => {
       const s = document.querySelector('.scene').hero; s.dead = true; s.level = 0;
-      s.time = 0; s.bodies.forEach((o) => { o.z = o.z0; o.a = o.a0; }); // возвращаем первый кадр
-      s.resize(); s.move(0);
+      s.play.dead = true; s.rewind(); s.resize(); s.move(0); // возвращаем первый кадр
       if (bare) { s.mark.visible = false; s.hud.visible = false; s.bodies.filter((o) => o.work)[0].mesh.visible = false; }
       s.render();
     }, bare);

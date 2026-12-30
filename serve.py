@@ -5,13 +5,16 @@
 - слушает только этот компьютер (127.0.0.1), из локальной сети сайт не виден;
 - не показывает списки файлов в папках;
 - не отдаёт служебные файлы и папки (.git, _build, файлы с точкой в начале);
+- отвечает только на свой адрес: чужой сайт не прочитает страницы, подменив имя;
+- сам закрывает зависшие соединения;
 - отдаёт защитные заголовки и собственную страницу 404.
 """
 import http.server, os, socketserver, urllib.parse
 
 HOST, PORT = "127.0.0.1", 8000
 ROOT = os.path.dirname(os.path.abspath(__file__))
-HIDDEN = ("_build", "serve.py", "README.md")
+HIDDEN = ("_build", "serve.py", "readme.md")  # сравниваем без учёта регистра: на Windows и macOS _BUILD и _build — одна папка
+HOSTS = ("localhost", "127.0.0.1")
 
 HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -23,6 +26,8 @@ HEADERS = {
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    timeout = 10
+
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=ROOT, **kw)
 
@@ -33,9 +38,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _blocked(self):
         parts = [p for p in urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).split("/") if p]
-        return any(p.startswith(".") for p in parts) or (parts and parts[0] in HIDDEN)
+        return any(p.startswith(".") or "\\" in p or ":" in p for p in parts) or (parts and parts[0].lower().rstrip(". ") in HIDDEN)
 
     def send_head(self):
+        if self.headers.get("Host", "localhost").rsplit(":", 1)[0].lower() not in HOSTS:
+            self.send_error(403, "Wrong host")
+            return None
         if self._blocked():
             self.send_error(404)
             return None
