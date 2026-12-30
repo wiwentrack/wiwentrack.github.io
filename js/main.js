@@ -10,6 +10,7 @@
   };
   var TG_BASE = 'https://t.me/' + CONFIG.TG_USERNAME;
   var REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SMALL = matchMedia('(max-width: 900px)');
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -198,67 +199,85 @@
     }, { threshold: 0.2 }).observe(box);
   }
 
-  /* ---------- Первый экран: логотип собирается из слоёв при прокрутке ----------
-     Координаты — в кадре 1672 × 941. Матрица [a, b, c, d, e, f] — куда слой приходит в конце. */
-  var BUILD = {
-    front: [1, 0, 0, 1, 290, -84],
-    frame: [1, 0, 0, 1, 0, 0],
-    plate: [0.9005, -0.0364, 0.044, 1.1434, -440.7, 130.9]
-  };
-  function build() {
-    var box = $('[data-build]');
-    if (!box || REDUCED) return null;
-    var pin = $('.hero__pin', box), view = $('.hero__view', box), stage = $('.hero__stage', box), move = $('.hero__move', box);
-    var layers = Object.keys(BUILD).map(function (k) {
-      var el = $('.layer--' + k, box), m = BUILD[k], x = Number(el.dataset.x), y = Number(el.dataset.y);
-      return { el: el, m: [m[0], m[1], m[2], m[3], m[0] * x + m[2] * y + m[4] - x, m[1] * x + m[3] * y + m[5] - y] };
-    });
-    box.classList.add('is-live');
-    var last = -1, lastW = 0;
-    return function () {
-      var r = box.getBoundingClientRect(), w = stage.clientWidth;
-      if (r.bottom < 0) return;
-      var p = Math.min(1, Math.max(0, window.scrollY / (r.height - pin.offsetHeight)) / 0.82);
-      p = p * p * (3 - 2 * p);
-      if (Math.abs(p - last) < 0.0005 && w === lastW) return;
-      last = p; lastW = w;
-      // собранный знак занимает 681 × 803 из кадра — увеличиваем его, пока помещается
-      var u = w / 1672, fit = Math.min(view.clientHeight / (840 * u), view.clientWidth / (760 * u)), zoom = 1 + p * (Math.min(fit, 1.7) - 1);
-      box.style.setProperty('--q', p.toFixed(4));
-      move.style.transform = 'scale(' + zoom.toFixed(4) + ') translate(' + (94 * u * p).toFixed(2) + 'px,' + (-21 * u * p).toFixed(2) + 'px)';
-      layers.forEach(function (l) {
-        var m = l.m;
-        l.el.style.transform = 'matrix(' + [1 + (m[0] - 1) * p, m[1] * p, m[2] * p, 1 + (m[3] - 1) * p, m[4] * u * p, m[5] * u * p].map(function (v) { return v.toFixed(5); }).join(',') + ')';
-      });
+  /* ---------- Первый экран: прокрутка ведёт 3D-сцену ----------
+     0–0,4 слои сходятся; 0,4–0,8 камера отъезжает; 0,75–1 сцена уходит в белую рамку */
+  function story() {
+    var box = $('[data-story]');
+    if (!box) return null;
+    var frame = $('.story__frame', box), small = SMALL;
+    if (!REDUCED) box.classList.add('is-live');
+    var last = -1, ease = function (a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    return function (y, vh) {
+      var way = small.matches ? vh * 0.62 : box.offsetHeight - vh, p = Math.min(1, Math.max(0, y / Math.max(1, way)));
+      if (p === last) return;
+      last = p;
+      window.dispatchEvent(new CustomEvent('ww:hero', { detail: p }));
+      if (small.matches || REDUCED) return;
+      var inset = ease(0.75, 1, p) * 24, back = ease(0.42, 0.78, p) * 2.7;
+      frame.style.setProperty('--inset', inset.toFixed(2) + 'px');
+      frame.style.setProperty('--fit', Math.max(1 - inset * 2 / window.innerWidth, 1 - inset * 2 / vh).toFixed(5));
+      frame.style.setProperty('--fall', (14 / (14 + back)).toFixed(5));
     };
+  }
+
+  /* ---------- Дорожка ролика в стеклянной карточке ---------- */
+  function reel() {
+    var box = $('[data-reel]');
+    if (!box) return;
+    for (var i = 0; i < 34; i++) {
+      var s = document.createElement('span'), a = 0.2 + ((i * 53 + i * i * 7) % 70) / 100, b = 0.2 + ((i * 29 + i * i * 11 + 40) % 80) / 100;
+      s.style.setProperty('--a', a.toFixed(2)); s.style.setProperty('--b', b.toFixed(2)); s.style.setProperty('--t', (1.6 + (i * 7 % 12) / 8).toFixed(2) + 's'); s.style.setProperty('--w', (-i * 0.21).toFixed(2) + 's');
+      box.appendChild(s);
+    }
+  }
+
+  /* ---------- Счётчики и строки заголовка ---------- */
+  function facts() {
+    var title = $('[data-lines]'), box = $('[data-facts]');
+    if (!box || REDUCED) return;
+    var nums = $$('[data-count]', box).map(function (el) { return { el: el, to: Number(el.textContent) }; });
+    title.classList.add('js-lines');
+    new IntersectionObserver(function (en, io) { if (en[0].isIntersecting) { title.classList.add('is-in'); io.disconnect(); } }, { threshold: 0.3 }).observe(title);
+    new IntersectionObserver(function (en, io) {
+      if (!en[0].isIntersecting) return;
+      io.disconnect(); var t0 = 0;
+      requestAnimationFrame(function step(now) {
+        t0 = t0 || now; var t = Math.min(1, (now - t0) / 1200);
+        nums.forEach(function (n) { n.el.textContent = Math.round(n.to * (1 - (1 - t) * (1 - t))); });
+        if (t < 1) requestAnimationFrame(step);
+      });
+    }, { threshold: 0.35 }).observe(box);
+  }
+
+  /* ---------- Каталог: «Показать все работы» ---------- */
+  function catalog() {
+    var btn = $('[data-more]'), list = $('#items');
+    if (!btn) return;
+    var extra = $$('.is-extra', list);
+    function set(open) {
+      btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Свернуть' : 'Показать все работы';
+      list.classList.toggle('is-short', !open); extra.forEach(function (li) { li.inert = !open; });
+    }
+    btn.hidden = false; set(false);
+    btn.addEventListener('click', function () { set(btn.getAttribute('aria-expanded') !== 'true'); });
   }
 
   /* ---------- Всё, что зависит от прокрутки, — один обработчик на кадр ---------- */
   function onScrollEffects() {
-    var bar = $('.progress i'), top = $('.totop'), assemble = build(), ticking = false;
+    var head = $('.header'), top = $('.totop'), tell = story(), box = $('[data-story]'), ticking = false;
     function run() {
       ticking = false;
-      var y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
-      if (assemble) assemble(); // сначала все измерения, потом изменения — без лишнего пересчёта страницы
-      if (bar) bar.style.setProperty('--p', max > 0 ? Math.min(1, y / max).toFixed(4) : 0);
-      if (top) top.classList.toggle('is-on', y > 800);
+      var y = window.scrollY, vh = window.innerHeight, edge = !box ? 90 : SMALL.matches ? 24 : box.offsetHeight - 90; // сначала измерения, потом изменения
+      if (tell) tell(y, vh);
+      if (head) { head.classList.toggle('is-past', y > edge); head.classList.toggle('is-away', Boolean(box) && !SMALL.matches && y > (box.offsetHeight - vh) * 0.72 && y <= edge); }
+      if (top) top.classList.toggle('is-on', y > Math.max(800, edge));
     }
     function ask() { if (!ticking) { ticking = true; requestAnimationFrame(run); } }
     window.addEventListener('scroll', ask, { passive: true });
     window.addEventListener('resize', ask);
+    window.addEventListener('ww:ready', function () { ask(); });
     if (top) top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }); });
     run();
-  }
-
-  /* ---------- Первый экран: слои сдвигаются за курсором, ближние сильнее ---------- */
-  function parallax() {
-    var hero = $('.hero__pin');
-    if (!hero || REDUCED || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    var set = function (x, y) { hero.style.setProperty('--px', x); hero.style.setProperty('--py', y); };
-    hero.addEventListener('pointermove', function (e) {
-      set((e.clientX / hero.clientWidth * 2 - 1).toFixed(3), (e.clientY / hero.clientHeight * 2 - 1).toFixed(3));
-    });
-    hero.addEventListener('pointerleave', function () { set(0, 0); });
   }
 
   /* ---------- Плавающие кнопки не закрывают первый экран, форму и подвал ---------- */
@@ -274,22 +293,30 @@
         if (mbar) mbar.classList.toggle('is-hidden', Boolean(low));
       }, { threshold: threshold }).observe(el);
     }
-    watch('.hero__pin', 'hero', 0.35); watch('.order .form-box', 'form', 0.25); watch('.footer__bottom', 'footer', 0);
+    watch('.story__pin, .phero', 'hero', 0.3); watch('.order .form-box', 'form', 0.25); watch('.footer__bottom', 'footer', 0);
     var svc = $('#services'), link = $('.nav a[href$="#services"]');
-    if (svc && link) new IntersectionObserver(function (en) { link.classList.toggle('is-active', en[en.length - 1].isIntersecting); }, { rootMargin: '-40% 0px -50% 0px' }).observe(svc);
+    if (svc && link) new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); }, { rootMargin: '-40% 0px -50% 0px' }).observe(svc);
   }
 
   /* ---------- 3D грузим последним: сначала страница, потом украшения ---------- */
   function scenes() {
     var src = document.body.dataset.sceneSrc, net = navigator.connection;
-    if (!src || !$('[data-scene]') || !window.WebGL2RenderingContext || (net && net.saveData)) return;
-    function add() { var s = document.createElement('script'); s.src = src; document.body.appendChild(s); }
+    if (!src || !$('[data-scene], [data-hero3d]') || !window.WebGL2RenderingContext || (net && net.saveData)) return;
+    // видеоускорения нет — считать 3D пришлось бы процессору: страница тормозила бы, поэтому остаётся картинка
+    function fast() {
+      var gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }), x, i, name;
+      if (!gl) return false;
+      i = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      return !/swiftshader|llvmpipe|software|basic render/i.test(name);
+    }
+    function add() { if (!fast()) return; var s = document.createElement('script'); s.src = src; document.body.appendChild(s); }
     function later() { if (window.requestIdleCallback) requestIdleCallback(add, { timeout: 1200 }); else setTimeout(add, 200); }
     if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var parts = [menu, modalWindow, thanks, formats, onScrollEffects, parallax, floating, scenes];
+    var parts = [menu, modalWindow, thanks, formats, reel, facts, catalog, onScrollEffects, floating, scenes];
     $$('input[type="tel"]').forEach(phoneMask);
     $$('form[data-lead-form]').forEach(leadForm);
     $$('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });

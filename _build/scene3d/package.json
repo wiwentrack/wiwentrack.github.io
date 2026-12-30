@@ -1,9 +1,9 @@
 {
   "name": "wiwentrack-scene3d",
   "private": true,
-  "description": "3D-сцена страницы 404. Сборка: npm install && npm run build",
+  "description": "3D-сцены: первый экран (hero.js) и страница 404 (scene3d.js). Сборка: npm install && npm run build",
   "scripts": {
-    "build": "esbuild src/scene3d.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --banner:js=\"/*! WIWENTRACK 3D. Включает three.js — MIT License, (c) 2010-2025 three.js authors, https://threejs.org */\" --outfile=../../js/scene3d.js"
+    "build": "esbuild src/scene3d.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --banner:js=\"/*! WIWENTRACK 3D. Включает three.js — MIT License, (c) 2010-2026 three.js authors, https://threejs.org */\" --outfile=../../js/scene3d.js && esbuild src/hero.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --banner:js=\"/*! WIWENTRACK 3D. Включает three.js — MIT License, (c) 2010-2026 three.js authors, https://threejs.org */\" --outfile=../../js/hero3d.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

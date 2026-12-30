@@ -8,7 +8,8 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 
-FONTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fonts")
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONTS = [os.path.join(os.path.dirname(HERE), "fonts"), os.path.join(HERE, "works", "fonts")]  # шрифты сайта и шрифт картинок
 NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", NS)
 
@@ -17,7 +18,7 @@ class Face:
         self.scale = scale
         self.parts = []
         for sub in ("cyrillic", "latin"):
-            f = instantiateVariableFont(TTFont(os.path.join(FONTS, f"{name}-{sub}-wght-normal.woff2")), {"wght": weight})
+            f = instantiateVariableFont(TTFont(next(p for d in FONTS if os.path.exists(p := os.path.join(d, f"{name}-{sub}-wght-normal.woff2")))), {"wght": weight})
             self.parts.append((f, f.getGlyphSet(), f.getBestCmap(), self.russian(f), f["head"].unitsPerEm))
     @staticmethod
     def russian(f):
