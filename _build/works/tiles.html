@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Плитки каталога: 12 миниатюр 240 × 240 одним листом</title>
-<!-- Снимает tiles.js → img/tiles.webp. Рендеры термоса — папка r/ (делает flask.py), работы — img/work-*.webp -->
+<!-- Снимает tiles.js → img/tiles.webp. Рендеры термоса и вырезки *-cut.png — папка r/ (делает flask.py), работы — img/work-*.webp -->
 <style>
 @font-face { font-family: D; font-weight: 1 1000; src: url(fonts/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2); unicode-range: U+0400-045F; }
 @font-face { font-family: D; font-weight: 1 1000; src: url(fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F; }
@@ -12,26 +12,41 @@
 .t { position: relative; overflow: hidden; background: #c90f12; font: 900 80px/.86 D; color: #fff; }
 .t > * { position: absolute; }
 .c { inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.g { background: #d9dade; color: #0a0a0b; }
-.fr { border: 3px solid #fff; object-fit: cover; }
+.fr { object-fit: cover; border-radius: 5px; }
+.r { background: radial-gradient(circle at 50% 35%, #e3231c, #a80b0d); }
+.g { background: linear-gradient(#e4e5e8, #cfd0d5); color: #0a0a0b; }
+.d { background: #17151a; }
+.f { filter: drop-shadow(0 10px 10px #0005); }
+.h { top: 0; width: 120px; height: 240px; overflow: hidden; text-align: center; }
+.h > * { position: absolute; }
+.h span { left: 0; right: 0; bottom: 14px; font-size: 56px; }
 .play { left: 82px; top: 82px; width: 76px; height: 76px; border-radius: 50%; background: #0a0a0bd9; }
 .play::after { content: ""; position: absolute; left: 30px; top: 23px; border: solid transparent; border-width: 15px 0 15px 24px; border-left-color: #fff; }
 </style>
 </head>
 <body>
 <div id="sheet">
-  <div class="t"><img class="c" src="r/square.png" style="transform:scale(1.5);transform-origin:76% 70%" alt=""></div>
-  <div class="t"><img class="c" src="../../img/work-shot-2.webp" style="object-position:0 12%" alt=""></div>
-  <div class="t" style="background:#17151a"><img class="fr" src="../../img/work-banner-wide.webp" style="left:20px;top:24px;width:132px;height:70px" alt=""><img class="fr" src="../../img/work-banner-square.webp" style="left:20px;top:104px;width:112px;height:112px" alt=""><img class="fr" src="../../img/work-banner-tall.webp" style="right:20px;top:24px;width:72px;height:192px" alt=""></div>
-  <div class="t g"><img class="c" src="../../img/work-card-1.webp" style="object-position:50% 16%" alt=""></div>
+  <div class="t r"><img data-f="square,120,122,206" alt=""></div>
+  <div class="t r"><span style="left:0;right:0;top:20px;text-align:center;font-size:88px">14:30</span><img data-f="square,122,206,230" alt=""></div>
+  <div class="t d"><img class="fr" src="../../img/work-banner-wide.webp" style="left:20px;top:39px;width:102px;height:53px" alt=""><img class="fr" src="../../img/work-banner-square.webp" style="left:20px;top:100px;width:102px;height:102px" alt=""><img class="fr" src="../../img/work-banner-tall.webp" style="left:130px;top:39px;width:91px;height:163px" alt=""></div>
+  <div class="t g"><span style="left:14px;top:24px;font-size:104px;color:#e3201b">750</span><img data-f="card,172,122,206" alt=""></div>
   <div class="t"><img class="c" src="r/lid.png" style="object-position:50% 20%" alt=""></div>
-  <div class="t g"><img class="c" src="../../img/work-card-3.webp" style="object-position:50% 86%" alt=""></div>
-  <div class="t"><img class="c" src="../../img/work-video-poster.webp" style="object-position:50% 60%" alt=""><div class="play"></div></div>
-  <div class="t"><img class="c" src="../../img/work-shot-3.webp" style="object-position:0 94%" alt=""></div>
-  <div class="t" style="background:#17151a"><img class="fr" src="../../img/work-shot-1.webp" style="left:66px;top:18px;width:108px;height:204px;border-radius:10px" alt=""></div>
+  <div class="t g"><img class="c" src="../../img/work-card-3.webp" style="object-position:50% 78%" alt=""></div>
+  <div class="t"><img class="c" src="../../img/work-video-poster.webp" style="object-position:50% 80%" alt=""><div class="play"></div></div>
+  <div class="t g"><img data-f="card,108,120,206" alt=""><div class="play" style="left:150px;top:150px;transform:scale(.84)"></div></div>
+  <div class="t d"><img class="fr" src="../../img/work-shot-1.webp" style="left:63px;top:18px;width:114px;height:204px;border-radius:12px" alt=""></div>
   <div class="t g"><img class="c" src="r/series.png" alt=""></div>
-  <div class="t g" style="background:#ececef"><img class="fr" src="../../img/work-card-1.webp" style="left:22px;top:20px;width:92px;height:96px" alt=""><img class="fr" src="../../img/work-card-2.webp" style="right:22px;top:20px;width:92px;height:96px" alt=""><img class="fr" src="../../img/work-card-3.webp" style="left:22px;bottom:20px;width:92px;height:96px" alt=""><img class="fr" src="r/series.png" style="right:22px;bottom:20px;width:92px;height:96px" alt=""></div>
-  <div class="t"><img src="r/square.png" style="left:-86px;top:0;height:240px;width:auto" alt=""><div class="g" style="left:120px;top:0;width:120px;height:240px;overflow:hidden"><img src="r/card.png" style="position:absolute;left:-66px;top:-14px;width:200px" alt=""></div><span style="left:14px;bottom:10px">А</span><span style="left:134px;bottom:10px;color:#e3201b">Б</span></div>
+  <div class="t" style="background:#f3f3f5"><img class="fr" src="../../img/work-card-1.webp" style="left:21px;top:22px;width:61px;height:82px" alt=""><img class="fr" src="../../img/work-card-2.webp" style="left:90px;top:22px;width:61px;height:82px" alt=""><img class="fr" src="../../img/work-card-3.webp" style="left:158px;top:22px;width:61px;height:82px" alt=""><img class="fr" src="../../img/work-banner-wide.webp" style="left:21px;top:112px;width:198px;height:104px" alt=""></div>
+  <div class="t"><div class="h r" style="left:0"><img data-f="square,60,92,150" alt=""><span>А</span></div><div class="h g" style="left:120px"><img data-f="card,60,92,150" alt=""><span>Б</span></div></div>
 </div>
+<script>
+// data-f="рендер,центр x,центр y,высота термоса": ставит вырезанный термос целиком в нужное место
+var BOX = { square: [810, 589, 838], card: [715.5, 750.5, 1259] };
+document.querySelectorAll('[data-f]').forEach(function (i) {
+  var d = i.dataset.f.split(','), b = BOX[d[0]], k = d[3] / b[2];
+  i.src = 'r/' + d[0] + '-cut.png'; i.className = 'f';
+  i.style.cssText = 'width:' + 1080 * k + 'px;left:' + (d[1] - b[0] * k) + 'px;top:' + (d[2] - b[1] * k) + 'px';
+});
+</script>
 </body>
 </html>

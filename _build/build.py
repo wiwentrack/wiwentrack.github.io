@@ -1,7 +1,7 @@
 """Сборка HTML-страниц сайта Wiwentrack.
 Запуск из корня проекта:  python3 _build/build.py
 """
-import base64, datetime, hashlib, json, os
+import base64, datetime, hashlib, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://wiwentrack.github.io"  # когда подключите wiwentrack.ru, поставить его сюда
@@ -51,17 +51,17 @@ TOPICS = ["Рекламный баннер", "Карточка товара дл
 # Каталог: плитка, название, пояснение, тема заявки
 CATALOG = [
   ("Баннер для таргета", "Статика для рекламы и соцсетей", TOPICS[0]),
-  ("Анимированный баннер", "GIF или HTML5, сцены сменяют друг друга", TOPICS[0]),
-  ("Адаптация под размеры", "Один макет для ленты, квадрата и сторис", TOPICS[0]),
-  ("Главный слайд карточки", "Товар, оффер и причина открыть карточку", TOPICS[1]),
+  ("Анимированный баннер", "GIF или HTML5 с несколькими сценами", TOPICS[0]),
+  ("Адаптация под размеры", "Лента, квадрат и сторис", TOPICS[0]),
+  ("Главный слайд карточки", "Товар и главный довод", TOPICS[1]),
   ("Инфографика", "Преимущества товара на слайдах", TOPICS[1]),
-  ("Размеры и состав", "Слайды с размерами и комплектацией", TOPICS[1]),
+  ("Размеры и состав", "Габариты и комплектация", TOPICS[1]),
   ("Рекламный ролик", "Раскадровка, анимация, субтитры", TOPICS[2]),
   ("Видеообложка", "Короткий цикл для карточки товара", TOPICS[3]),
   ("Сторис", "Вертикальное видео или картинка", TOPICS[2]),
   ("Серия карточек", "Линейка товаров в одном виде", TOPICS[4]),
   ("Шаблон магазина", "Единые шрифты, цвета и подача", TOPICS[4]),
-  ("Варианты для A/B-теста", "Чтобы проверить, что работает лучше", TOPICS[0]),
+  ("Варианты для A/B-теста", "Проверить, что работает лучше", TOPICS[0]),
 ]
 FACTS = [
   (3, "формата", "Баннеры, карточки товаров и анимационные видео. Можно заказать что-то одно или оформить всё в одном стиле."),
@@ -70,7 +70,7 @@ FACTS = [
 ]
 PLANS = [
   ("Одна работа", "Баннер, карточка или ролик под конкретную задачу.",
-   ["Бриф в одном чате", "Концепция и правки", "Несколько вариантов баннера для A/B-теста", "Файлы в нужных форматах и размерах"], TOPICS[0], "Обсудить работу"),
+   ["Бриф в одном чате", "Концепция и правки", "Несколько вариантов для A/B-теста", "Файлы в нужных форматах и размерах"], TOPICS[0], "Обсудить работу"),
   ("Всё в одном стиле", "Баннеры, карточки и видео по одному шаблону — чтобы ваш бренд узнавали в ленте, в поиске и на витрине.",
    ["Шаблон для магазина", "Единые шрифты и цвета", "Серия под линейку товаров", "Карточки, баннеры и ролики вместе", "Требования каждой площадки"], TOPICS[4], "Обсудить оформление"),
 ]
@@ -136,7 +136,8 @@ FAQ = [
 # ------------------------------------------------------------------ общие блоки
 def ld_script(x): return f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>'
 
-ORG = {"@context": "https://schema.org", "@type": "ProfessionalService", "name": "Wiwentrack",
+ORG_ID = {"@id": SITE + "/#wiwentrack"}
+ORG = {"@context": "https://schema.org", "@type": "ProfessionalService", **ORG_ID, "name": "Wiwentrack",
        "description": "Дизайнер рекламных баннеров, карточек товаров для маркетплейсов и анимационных видео",
        "url": SITE + "/", "logo": SITE + "/img/logo.jpg", "image": SITE + "/img/og-image.jpg",
        "areaServed": "RU", "availableLanguage": "ru", "sameAs": [YT, TG_CH],
@@ -158,8 +159,6 @@ def head(title, desc, path, *, body="", scene="", robots="index, follow", ld=(),
     if crumbs:
         lds.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": url_of(h)} for i, (h, n) in enumerate(crumbs)]})
-    search = ('<meta name="claude:search" content="Сайт дизайнера Wiwentrack. Первый экран — тёмная 3D-сцена: хромированный логотип из трёх слоёв в потоке красных карточек с работами, вокруг линейки и опорные точки. '
-              'Ниже светлые разделы с антиквой: цифры, каталог работ, примеры баннера, карточки и ролика, кейсы, вопросы и заявка в Telegram.">\n') if path == "index.html" else ""
     scripts = f'<script src="{asset("js/main.js")}" defer></script>'
     if reviews: scripts += f'\n<script src="{asset("js/reviews.js")}" defer></script>'
     # 3D (170 КБ) подгружает main.js после полной загрузки страницы
@@ -173,7 +172,7 @@ def head(title, desc, path, *, body="", scene="", robots="index, follow", ld=(),
 <meta name="referrer" content="strict-origin-when-cross-origin">
 {extra_head}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-{search}<meta name="description" content="{desc}">
+<meta name="description" content="{desc}">
 <meta name="robots" content="{robots}">
 {canon}<meta name="theme-color" content="#0f0709">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
@@ -339,11 +338,11 @@ def kicker(t): return f'<p class="kicker">{t}</p>'
 
 def story():
     """Первый экран: 3D-сцена, меню-таблетка, заголовок, стеклянная карточка, заметки и QR"""
-    metrics = [("Ответ на заявку", "2", "часа"), ("Форматы работ", "3", "вида"), ("До готовых файлов", "4", "шага"), ("Виды файлов", "5", "форматов")]
+    metrics = [("Ответ на заявку", "2", "часа"), ("Виды работ", "3", "формата"), ("Этапы работы", "4", "шага"), ("Виды файлов", "5", "форматов")]
     return f'''<section class="story" id="top" data-story aria-labelledby="hero-title">
   <div class="story__pin"><div class="story__frame">
     <div class="scene" data-hero3d data-img="img/" role="img" aria-label="Логотип Wiwentrack из трёх слоёв в потоке карточек с работами">
-      <picture><source media="(max-width: 900px)" srcset="img/hero-poster-m.webp" width="780" height="1418"><img class="scene__poster" src="img/hero-poster.webp" alt="" width="1600" height="956" fetchpriority="high"></picture>
+      <picture><source media="(max-width: 600px)" srcset="img/hero-poster-m.webp" width="780" height="1418"><source media="(max-width: 900px)" srcset="img/hero-poster-t.webp" width="1075" height="1205"><source media="(max-width: 1180px)" srcset="img/hero-poster-l.webp" width="1434" height="1075"><img class="scene__poster" src="img/hero-poster.webp" alt="" width="1613" height="963" fetchpriority="high"></picture>
     </div>
     <div class="lab">
       <div class="lab__intro">
@@ -357,10 +356,10 @@ def story():
         <div class="reel" data-reel aria-hidden="true"></div>
       </aside>
       <div class="lab__notes">
-        <p>Дизайн, который замечают в ленте и выбирают в поиске. Веду каждый проект сам — от брифа до файлов.</p>
-        <p>Учитываю требования Wildberries, Ozon, Яндекс Маркета, соцсетей и рекламных сетей.</p>
-        <p>Срок и стоимость называю до старта, количество правок оговариваем заранее.</p>
-        <figure class="lab__qr"><figcaption>Наведите камеру, и откроется чат для переговоров {out(TG_DM, "@wiwentrack")}</figcaption>
+        <p>Дизайн, который замечают в ленте и выбирают в поиске.</p>
+        <p>Учитываю требования Wildberries, Ozon и Яндекс Маркета.</p>
+        <p>Срок и стоимость называю до начала работы.</p>
+        <figure class="lab__qr"><figcaption>Наведите камеру:<br>откроется чат<br>{out(TG_DM, "@wiwentrack")}</figcaption>
           {out(TG_DM, QR_IMG.format(112, ""), attrs='aria-label="Открыть чат @wiwentrack в Telegram"')}</figure>
       </div>
     </div>
@@ -384,7 +383,7 @@ def catalog_block():
       <button class="btn items__more" type="button" aria-expanded="false" aria-controls="items" data-more hidden>Показать все работы</button>'''
 
 def plans_block():
-    cards = "".join(f'''<article class="plan{" plan--red" if n else ""}"><h3>{t}</h3><p>{d}</p><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul>
+    cards = "".join(f'''<article class="plan{" plan--dark" if n else ""}"><h3>{t}</h3><p>{d}</p><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul>
         <div><p class="plan__price"><strong>После брифа</strong> <span>назову точную цену</span></p><a class="btn{" btn--light" if n else ""}" href="#order" data-open-modal="plan" data-topic="{topic}">{cta}</a></div></article>''' for n, (t, d, items, topic, cta) in enumerate(PLANS))
     return f'<div class="plans">{cards}</div>'
 
@@ -415,33 +414,43 @@ def order_block(src, p, heading="Расскажите, что нужно"):
     <div>
       <h2 id="order-title">{heading}</h2>
       <ul class="order__list"><li>Отвечу в течение 2 часов</li><li>Срок и стоимость назову до старта</li><li>Заявка придёт мне в Telegram — @wiwentrack</li></ul>
-      <figure class="chat"><img src="img/chat.svg" alt="Анимация переписки в Telegram" width="360" height="460" loading="lazy" decoding="async">
-        <figcaption>Так выглядит заявка у меня в Telegram</figcaption></figure>
+      <figure class="chat"><img src="img/chat.svg" alt="Переписка в Telegram: заявка на карточки товара и ответ Wiwentrack" width="380" height="340" loading="lazy" decoding="async">
+        <figcaption>Так выглядит наш чат после заявки</figcaption></figure>
     </div>
     <div class="form-box"><h3>Заявка</h3>{form(src, p)}</div>
   </div>'''
 
+SHORT = re.compile(r"(?<![\w-])((?:в|во|и|с|со|к|ко|о|об|у|а|я|на|по|до|из|за|от|не|но|или|для|под|без|что)) (?=\S)", re.I)
+def typo(html):
+    """Неразрывные пробелы: предлоги и союзы не висят в конце строки, тире не начинает её, A/B-теста не рвётся."""
+    top, body = html.split("<body", 1)
+    parts = re.split(r"(<(?:script|style|title|option)\b.*?</(?:script|style|title|option)>|<[^>]+>)", body, flags=re.S)
+    for i in range(0, len(parts), 2):
+        t = SHORT.sub("\\1\u00a0", SHORT.sub("\\1\u00a0", parts[i]))
+        parts[i] = re.sub(r"(?<![\w-])(\d+) (?=[а-яё])", "\\1\u00a0", t.replace(" — ", "\u00a0— ").replace("A/B-", "A/B\u2011").replace("что-то", "что\u2011то"))
+    return top + "<body" + "".join(parts)
 def write(name, html):
+    if name.endswith(".html"): html = typo(html)
     with open(os.path.join(ROOT, name), "w", encoding="utf-8") as f: f.write(html)
 
 def page_hero(crumbs, title, lead, art="", cls=""):
     pic = {"emblem": '<img class="phero__art" src="img/emblem-900.webp" alt="" width="900" height="504">',
-           "frame": '<img class="phero__art phero__art--tall" src="img/build-frame.webp" alt="" width="681" height="806">',
-           "front": '<img class="phero__art phero__art--tall" src="img/build-front.webp" alt="" width="568" height="709">'}.get(art, "")
+           "frame": '<img class="phero__art" src="img/build-frame.webp" alt="" width="681" height="806">',
+           "front": '<img class="phero__art" src="img/build-front.webp" alt="" width="568" height="709">'}.get(art, "")
     return f'''<section class="phero{" " + cls if cls else ""}"><div class="phero__frame">{pic}<div class="phero__in">{crumbs_html(crumbs)}
     <h1>{title}</h1><p>{lead}</p></div></div></section>'''
 
 # ================================================================== ГЛАВНАЯ
-website_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "Wiwentrack", "url": SITE + "/", "inLanguage": "ru"}
+website_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "Wiwentrack", "url": SITE + "/", "inLanguage": "ru", "publisher": ORG_ID}
 service_ld = {"@context": "https://schema.org", "@type": "Service", "name": "Дизайн рекламных баннеров, карточек товаров и анимационных видео",
-              "serviceType": "Графический и моушн-дизайн", "provider": {"@type": "ProfessionalService", "name": "Wiwentrack"}, "areaServed": "RU",
+              "serviceType": "Графический и моушн-дизайн", "provider": ORG_ID, "areaServed": "RU",
               "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Услуги", "itemListElement": [
                   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": t}} for t in TOPICS[:-1]]}}
 faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
     {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}
 
-index = head("Wiwentrack — дизайн рекламных баннеров, карточек товаров и анимационных видео",
-             "Дизайнер Wiwentrack: рекламные баннеры, карточки товаров для Wildberries и Ozon, анимационные ролики и видеообложки. Под задачу и требования площадок. Ответ на заявку — за 2 часа.",
+index = head("Дизайн баннеров, карточек товаров и анимации — Wiwentrack",
+             "Рекламные баннеры, карточки товаров для Wildberries и Ozon, анимационные ролики и видеообложки от дизайнера Wiwentrack. Отвечаю на заявку за 2 часа.",
              "index.html", ld=[website_ld, service_ld, faq_ld], reviews=True, body="home", scene="js/hero3d.js") + header("home") + f'''
 <main id="main">
 {story()}
@@ -525,8 +534,8 @@ write("index.html", index)
 cr = [("index.html", "Главная"), ("cases.html", "Кейсы")]
 cases_ld = {"@context": "https://schema.org", "@type": "ItemList", "name": "Кейсы Wiwentrack",
             "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n} for i, n in enumerate(["Логотип Wiwentrack"] + [c[1] for c in CASES])]}
-write("cases.html", head("Кейсы Wiwentrack — рекламные баннеры, карточки товаров и анимация",
-      "Кейсы дизайнера Wiwentrack: баннеры для таргета, карточки товаров для Wildberries и Ozon, анимационные ролики и видеообложки. Задача, решение и что вы получаете.",
+write("cases.html", head("Кейсы: баннеры, карточки товаров и анимация — Wiwentrack",
+      "Примеры работ Wiwentrack: баннеры для таргета, карточки для Wildberries и Ozon, ролики и видеообложки. В каждом — задача, решение и что вы получаете.",
       "cases.html", crumbs=cr, ld=[cases_ld]) + header("cases") + f'''
 <main id="main">
   {page_hero(cr, "Кейсы и форматы", "Какие задачи решают баннеры, карточки товаров и анимация — и что вы получаете на выходе. Термос на картинках придуман для примера.", "frame")}
@@ -541,7 +550,7 @@ write("cases.html", head("Кейсы Wiwentrack — рекламные банн�
 
 # ================================================================== ОТЗЫВЫ
 cr = [("index.html", "Главная"), ("reviews.html", "Отзывы")]
-write("reviews.html", head("Отзывы о Wiwentrack — дизайн баннеров, карточек и анимации",
+write("reviews.html", head("Отзывы о дизайне баннеров, карточек и анимации — Wiwentrack",
       "Отзывы клиентов о работе дизайнера Wiwentrack: рекламные баннеры, карточки товаров и анимационные видео. Со ссылками на авторов.",
       "reviews.html", crumbs=cr, reviews=True) + header("reviews") + f'''
 <main id="main">
@@ -552,8 +561,8 @@ write("reviews.html", head("Отзывы о Wiwentrack — дизайн банн
 
 # ================================================================== КОНТАКТЫ
 cr = [("index.html", "Главная"), ("contacts.html", "Контакты")]
-contact_ld = {"@context": "https://schema.org", "@type": "ContactPage", "name": "Контакты Wiwentrack", "url": url_of("contacts.html")}
-write("contacts.html", head("Контакты Wiwentrack — заказать баннер, карточку товара или анимацию",
+contact_ld = {"@context": "https://schema.org", "@type": "ContactPage", "name": "Контакты Wiwentrack", "url": url_of("contacts.html"), "inLanguage": "ru", "mainEntity": ORG_ID}
+write("contacts.html", head("Контакты: заказать баннер, карточку или видео — Wiwentrack",
       "Как заказать дизайн у Wiwentrack: пишите в Telegram @wiwentrack — обсудим задачу, сроки и стоимость. Ещё YouTube и Telegram-канал. Ответ за 2 часа.",
       "contacts.html", crumbs=cr, ld=[contact_ld]) + header("contacts") + f'''
 <main id="main">
@@ -634,7 +643,7 @@ write("404.html", head("Страница не найдена (404) — Wiwentrac
 ''' + tail())
 
 # ================================================================== robots / sitemap / прочее
-write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /thanks.html\nDisallow: /404.html\nDisallow: /_build/\n\nSitemap: {SITE}/sitemap.xml\n")
+write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /_build/\n\nSitemap: {SITE}/sitemap.xml\n")
 pages = [("", "1.0", "weekly"), ("cases.html", "0.8", "monthly"), ("reviews.html", "0.7", "monthly"), ("contacts.html", "0.7", "yearly"), ("privacy.html", "0.3", "yearly")]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       "".join(f"  <url><loc>{SITE}/{p}</loc><lastmod>{TODAY}</lastmod><changefreq>{c}</changefreq><priority>{pr}</priority></url>\n" for p, pr, c in pages) + "</urlset>\n")

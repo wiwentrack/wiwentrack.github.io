@@ -3,35 +3,35 @@
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), TYPES = { js: 'text/javascript', webp: 'image/webp', woff2: 'font/woff2' };
-const FONT = (s, r) => `@font-face{font-family:Manrope;font-weight:200 800;src:url(/fonts/manrope-${s}-wght-normal.woff2);unicode-range:${r}}`;
-const PAGE = `<!DOCTYPE html><meta charset="utf-8"><style>${FONT('cyrillic', 'U+0400-045F')}${FONT('latin', 'U+0000-00FF,U+2000-206F')}body{margin:0;font:600 20px Manrope}#h{position:fixed;inset:0}#h canvas{width:100%;height:100%;display:block}</style><div id="h" data-hero3d data-img="/img/"></div>Шрифт 012 ABC`;
-// имя, ширина, высота, увеличение, качество, только поток карточек (без логотипа и направляющих)
-const SHOTS = [['hero-poster', 1600, 956, 1, 80], ['hero-poster-m', 390, 709, 2, 78], ['flow', 1600, 800, 1, 74, true]];
+const ROOT = path.resolve(__dirname, '..'), TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', webp: 'image/webp', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
+// Заставка снимается с настоящей страницы: рамка логотипа встаёт между заголовком, карточкой и кнопками, как у посетителя.
+// имя, окно, увеличение, качество, только поток карточек (фон внутренних страниц: без логотипа, рамки и светлой карточки)
+const SHOTS = [['hero-poster', 1440, 860, 1.12, 80], ['hero-poster-l', 1024, 768, 1.4, 78], ['hero-poster-t', 768, 1024, 1.4, 78], ['hero-poster-m', 390, 844, 2, 78], ['flow', 1600, 800, 1, 74, true]];
+const HIDE = '.header, .lab, .fab, .totop, .dock, .bar, .story__frame::after, .story__pin::after { visibility: hidden !important; } .scene { opacity: 1 !important; }';
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   await Promise.all(SHOTS.map(async ([name, w, h, k, q, bare]) => {
-    const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: k });
+    const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: k, bypassCSP: true });
     await p.route('http://site.local/**', (r) => {
-      const u = new URL(r.request().url()).pathname, f = path.join(ROOT, u);
-      if (u === '/') return r.fulfill({ body: PAGE, contentType: 'text/html; charset=utf-8' });
+      const u = new URL(r.request().url()).pathname, f = path.join(ROOT, u === '/' ? 'index.html' : u);
+      if (u === '/js/main.js') return r.fulfill({ body: '', contentType: TYPES.js }); // сцену запускаем сами
       return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: TYPES[f.split('.').pop()] }) : r.fulfill({ status: 404 });
     });
-    await p.goto('http://site.local/'); await p.evaluate(() => document.fonts.ready);
+    await p.goto('http://site.local/'); await p.evaluate(() => document.fonts.ready); await p.addStyleTag({ content: HIDE });
     await p.addScriptTag({ url: '/js/hero3d.js' });
-    await p.waitForSelector('#h.is-3d', { timeout: 60000 });
+    await p.waitForSelector('.scene.is-3d', { timeout: 60000 });
     await p.waitForTimeout(1500); // догружаются картинки на карточках
     await p.evaluate((bare) => {
-      const s = document.querySelector('#h').hero; s.dead = true; s.bokeh.enabled = true; s.level = 0; s.resize();
+      const s = document.querySelector('.scene').hero; s.dead = true; s.level = 0;
       s.time = 0; s.bodies.forEach((o) => { o.z = o.z0; o.a = o.a0; }); // возвращаем первый кадр
-      if (bare) { s.mark.visible = false; s.hudRoot.visible = false; }
-      s.move(0); s.render();
+      s.resize(); s.move(0);
+      if (bare) { s.mark.visible = false; s.hud.visible = false; s.bodies.filter((o) => o.work)[0].mesh.visible = false; }
+      s.render();
     }, bare);
     const png = path.join(os.tmpdir(), name + '.png');
-    await p.waitForTimeout(300); await p.screenshot({ path: png }); await p.close();
-    execFileSync(process.env.PYTHON || 'python3', ['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], quality=int(sys.argv[3]), method=6)', png, path.join(ROOT, 'img', name + '.webp'), String(q)]);
-    console.log(name, Math.round(fs.statSync(path.join(ROOT, 'img', name + '.webp')).size / 1024), 'КБ');
+    await p.waitForTimeout(300); await p.locator('.scene').screenshot({ path: png }); await p.close();
+    execFileSync(process.env.PYTHON || 'python3', ['-c', 'import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert("RGB"); i.save(sys.argv[2], quality=int(sys.argv[3]), method=6); print(sys.argv[2].split("/")[-1], i.size)', png, path.join(ROOT, 'img', name + '.webp'), String(q)], { stdio: 'inherit' });
   }));
   await b.close();
 })();

@@ -133,25 +133,31 @@ for f, t, b in CASES:
     save(f, frame(t, b))
 
 # ---------- Переписка в Telegram ----------
-def msg(x, y, w, h, fill, lines, a, b, color="#fff"):
-    t = "".join(f'<text x="{x+16}" y="{y+26+i*20}" font-family="{FB}" font-weight="700" font-size="14" fill="{color}">{s}</text>' for i, s in enumerate(lines))
-    return f'<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;{a};{b};.94;1" dur="10s" repeatCount="indefinite"/><path d="M{x+8} {y} h{w-8} l-8 {h} h-{w-8}z" fill="{fill}"/>{t}</g>'
-chat = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 460" role="img" aria-labelledby="t"><title id="t">Анимация переписки в Telegram: быстрый ответ</title>
-{DEFS}
-<rect x="40" y="10" width="280" height="440" rx="34" fill="#0a0a0c" stroke="#2c2c31" stroke-width="3"/>
-<rect x="135" y="22" width="90" height="14" rx="7" fill="#1a1a1d"/>
-<g transform="translate(60 54)"><circle cx="18" cy="18" r="17" fill="{R}"/><text x="18" y="24" text-anchor="middle" font-family="{F}" font-size="15" fill="#fff">W</text>
-<text x="46" y="16" font-family="{FB}" font-weight="700" font-size="14" fill="#fff">Wiwentrack</text><text x="46" y="32" font-family="{FB}" font-size="12" fill="#29d46a">в сети</text></g>
-<line x1="56" y1="102" x2="304" y2="102" stroke="#222"/>
-{msg(110, 120, 190, 64, "#26262c", ["Нужны карточки", "для Wildberries"], .05, .1)}
-<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.18;.2;.34;.36;1" dur="10s" repeatCount="indefinite"/>
-<path d="M66 200 h64 l-6 30 h-64z" fill="{R}"/>{"".join(f'<circle cx="{80+i*14}" cy="215" r="4" fill="#fff"><animate attributeName="opacity" values=".3;1;.3" dur="1s" begin="{i*0.2}s" repeatCount="indefinite"/></circle>' for i in range(3))}</g>
-{msg(62, 200, 210, 84, R, ["Здравствуйте! Сделаю.", "Пришлю срок и стоимость", "после короткого брифа"], .36, .4)}
-{msg(130, 300, 170, 44, "#26262c", ["Отлично, жду"], .55, .6)}
-<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.68;.72;.94;1" dur="10s" repeatCount="indefinite"/>
-<path d="M86 370 h196 l-10 44 h-196z" fill="#111" stroke="{R}" stroke-width="2"/>
-<circle cx="104" cy="392" r="10" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M104 386 v6 l4 3" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-<text x="192" y="398" text-anchor="middle" font-family="{F}" font-size="14" fill="#fff">ОТВЕТ ЗА 2 ЧАСА</text></g>
+def msg(cls, side, y, w, lines, time):
+    """Сообщение: side — 'out' (справа, заявка с сайта) или 'in' (слева, ответ)."""
+    h, x = 34 + len(lines) * 21, 380 - 14 - w if side == "out" else 14
+    fill, ink, soft = ("#221f26", "#fff", "#cfcad3") if side == "out" else ("#fff", "#221f26", "#5d5964")
+    t = "".join(f'<text x="{x+16}" y="{y+27+i*21}" font-size="14.5" fill="{ink}"{" font-weight=\"700\"" if i == 0 else ""}>{s}</text>' for i, s in enumerate(lines))
+    return f'<g class="{cls}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="{fill}"/>{t}<text x="{x+w-14}" y="{y+h-10}" text-anchor="end" font-size="11.5" fill="{soft}">{time}</text></g>'
+dots = "".join(f'<circle class="d d{i}" cx="{36+i*13}" cy="258" r="4" fill="#8f8a96"/>' for i in range(3))
+chat = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 340" role="img" aria-labelledby="t" font-family="Manrope,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><title id="t">Переписка в Telegram: заявка с сайта и ответ</title>
+<style>
+.a, .b, .w {{ animation: 9s infinite both; }}
+.a {{ animation-name: a; }} .b {{ animation-name: b; }} .w {{ animation-name: w; opacity: 0; }}
+.d {{ animation: d 1s infinite; }} .d1 {{ animation-delay: .15s; }} .d2 {{ animation-delay: .3s; }}
+@keyframes a {{ 0%, 3% {{ opacity: 0; transform: translateY(10px); }} 8%, 96% {{ opacity: 1; transform: none; }} 100% {{ opacity: 0; transform: none; }} }}
+@keyframes b {{ 0%, 36% {{ opacity: 0; transform: translateY(10px); }} 41%, 96% {{ opacity: 1; transform: none; }} 100% {{ opacity: 0; transform: none; }} }}
+@keyframes w {{ 0%, 16% {{ opacity: 0; }} 19%, 34% {{ opacity: 1; }} 36%, 100% {{ opacity: 0; }} }}
+@keyframes d {{ 0%, 100% {{ opacity: .35; }} 50% {{ opacity: 1; }} }}
+@media (prefers-reduced-motion: reduce) {{ .a, .b, .w, .d {{ animation: none; }} }}
+</style>
+<rect width="380" height="340" rx="16" fill="#ebe9ee"/>
+<path d="M0 60V16A16 16 0 0 1 16 0h348a16 16 0 0 1 16 16v44z" fill="#fff"/>
+<circle cx="34" cy="30" r="18" fill="{R}"/><text x="34" y="36" text-anchor="middle" font-weight="700" font-size="16" fill="#fff">W</text>
+<text x="64" y="27" font-weight="700" font-size="15" fill="#221f26">Wiwentrack</text><text x="64" y="45" font-size="12.5" fill="#5d5964">дизайнер</text>
+{msg("a", "out", 76, 262, ["Заявка с сайта Wiwentrack", "Имя: Анна", "Телефон: +7 900 000-00-00", "Нужно: карточка товара"], "12:04")}
+<g class="w"><rect x="14" y="238" width="70" height="40" rx="16" fill="#fff"/>{dots}</g>
+{msg("b", "in", 206, 282, ["Здравствуйте, Анна!", "Пришлите фото товара и примеры,", "которые нравятся. Срок и цену", "назову до старта."], "12:31")}
 </svg>
 '''
 save("chat.svg", chat)

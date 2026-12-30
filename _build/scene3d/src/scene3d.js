@@ -187,16 +187,11 @@ function crashScene(host) {
   const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(4, 8, 6); scene.add(key);
   const redL = new THREE.PointLight(RED, 70, 16); redL.position.set(-3, 2, 3); scene.add(redL);
 
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-9, 0, 2), new THREE.Vector3(-3, 0, 0.6), new THREE.Vector3(3, 0, -0.6), new THREE.Vector3(9, 0, -2)]);
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-9, 0, 0), new THREE.Vector3(-3, 0, 0), new THREE.Vector3(3, 0, 0), new THREE.Vector3(9, 0, 0)]);
   const road = ribbon(curve, 1.6, 0, new THREE.MeshStandardMaterial({ map: T.road, roughness: 0.9, envMapIntensity: 0.12, emissive: 0xffffff, emissiveMap: T.glow, emissiveIntensity: 1 }), { segs: 80, vScale: 0.5 });
   road.position.set(0, -1.3, 0.8); scene.add(road);
   const kerbMat = new THREE.MeshStandardMaterial({ map: T.kerbV, roughness: 0.8, envMapIntensity: 0.15, emissive: 0xffffff, emissiveMap: T.kerbV, emissiveIntensity: 0.05 });
   [-0.9, 0.9].forEach((o) => { const k = ribbon(curve, 0.2, o, kerbMat, { segs: 80, y: 0.01, vScale: 2 }); k.position.copy(road.position); scene.add(k); });
-  // следы торможения
-  const skidMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.75 });
-  const skid = new THREE.CatmullRomCurve3([new THREE.Vector3(-6, 0, 1.2), new THREE.Vector3(-3, 0, 0.9), new THREE.Vector3(-0.8, 0, 1.6), new THREE.Vector3(0.6, 0, 2.8)]);
-  [-0.18, 0.18].forEach((o) => { const s = ribbon(skid, 0.12, o, skidMat, { segs: 60, y: 0.02 }); s.position.copy(road.position); scene.add(s); });
-
   const digits = ['4', '0', '4'].map((ch, i) => {
     const g = new THREE.ExtrudeGeometry(digitShape(ch), { depth: 0.55, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.05, bevelSegments: 4, curveSegments: 24 });
     g.center();
@@ -207,25 +202,20 @@ function crashScene(host) {
     const c = cone(); c.position.set(x, y, z); if (fallen) { c.rotation.set(0, 0.7, Math.PI / 2.1); c.position.y = -1.0; } c.scale.setScalar(0.9); scene.add(c); return c;
   });
 
-  // дымок у сбитого конуса
-  const smokeTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(200,200,210,.55)'); gr.addColorStop(1, 'rgba(200,200,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
-  const puffs = Array.from({ length: 7 }, (_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 })); sp.userData.o = i / 7; scene.add(sp); return sp; });
   scene.add(glowSprite(5.5, 'rgba(225,6,0,1)', 0.35));
 
   let glitch = 0;
   st.onTick = (t, dt, p) => {
-    camera.position.set(Math.sin(t * 0.2) * 1.2 + p.x * 1.4, 1.6 - p.y * 0.6, 10);
+    camera.position.set(Math.sin(t * 0.2) * 0.25 + p.x * 0.7, 1.6 - p.y * 0.4, 10);
     camera.lookAt(0, -0.3, 0);
     if (!REDUCED && Math.random() < 0.006) glitch = 0.16;
     glitch = Math.max(glitch - dt, 0);
     digits.forEach((d, i) => {
-      d.position.y = 0.2 + Math.sin(t * 1.3 + i * 1.2) * 0.15;
-      d.rotation.y = Math.sin(t * 0.7 + i) * 0.3;
-      d.rotation.z = i === 2 ? -0.12 + Math.sin(t) * 0.03 : 0;
+      d.position.y = 0.2 + Math.sin(t * 1.3 + i * 1.2) * 0.05;
+      d.rotation.y = Math.sin(t * 0.7 + i) * 0.16;
       d.position.x = (i - 1) * 2.05 + (glitch ? (Math.random() - 0.5) * 0.25 : 0);
     });
     cones[2].rotation.y = 0.7 + Math.sin(t * 0.9) * 0.05;
-    puffs.forEach((sp) => { const k = (t * 0.22 + sp.userData.o) % 1; sp.position.set(1.3 + k * 0.6 + Math.sin(k * 6 + sp.userData.o * 9) * 0.15, -1.0 + k * 1.6, 2.4); sp.scale.setScalar(0.4 + k * 1.3); sp.material.opacity = Math.sin(k * Math.PI) * 0.35; });
   };
   st.settle(1);
 }
