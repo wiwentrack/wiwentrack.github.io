@@ -216,8 +216,9 @@ def form(src, p):
     <input id="{p}-name" name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться" aria-describedby="{p}-name-err" required>
     <div class="err" id="{p}-name-err">Укажите имя</div></div>
   <div class="field"><label for="{p}-phone">Телефон *</label>
-    <input id="{p}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="{p}-phone-err" required>
-    <div class="err" id="{p}-phone-err">Введите номер полностью</div></div>
+    <input id="{p}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="{p}-phone-hint {p}-phone-err" required>
+    <div class="hint" id="{p}-phone-hint">Не из России? Начните с «+» и кода страны</div>
+    <div class="err" id="{p}-phone-err">Проверьте номер: код страны и все цифры</div></div>
   <div class="field"><label for="{p}-tg">Telegram (необязательно)</label>
     <input id="{p}-tg" name="telegram" type="text" placeholder="@username"></div>
   <div class="field"><label for="{p}-topic">Что нужно</label>

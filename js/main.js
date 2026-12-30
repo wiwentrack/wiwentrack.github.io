@@ -66,24 +66,46 @@
     });
   }
 
-  /* ---------- Маска телефона ---------- */
+  /* ---------- Телефон ----------
+     Без «+» номер считается российским: 8 912…, 912… → +7 (912)…
+     С «+» (или 00) — любая страна. Для кодов из списка известны длина и разбивка на группы. */
+  var PHONE = {
+    '7': [3, 3, 2, 2],                                       // Россия, Казахстан
+    '375': [2, 3, 2, 2], '380': [2, 3, 2, 2],                // Беларусь, Украина
+    '998': [2, 3, 2, 2], '992': [2, 3, 2, 2], '996': [3, 3, 3], '993': [2, 2, 2, 2], // Узбекистан, Таджикистан, Киргизия, Туркмения
+    '374': [2, 2, 2, 2], '994': [2, 3, 2, 2], '995': [3, 2, 2, 2], '373': [2, 3, 3]  // Армения, Азербайджан, Грузия, Молдавия
+  };
+  function parsePhone(v) {
+    var plus = /^\s*\+/.test(v), d = digits(v);
+    if (!plus && d.slice(0, 2) === '00') { plus = true; d = d.slice(2); }
+    // вставили номер с кодом страны, но без плюса
+    if (!plus && (d.length > 11 || (d.length === 11 && !/^[78]/.test(d)))) plus = true;
+    if (plus ? /^89/.test(d) : d[0] === '8') d = '7' + d.slice(1); // привычная восьмёрка; кода +89 не бывает
+    else if (!plus && d && d !== '0' && d[0] !== '7') d = '7' + d;
+    var code = [1, 3].map(function (n) { return d.slice(0, n); }).filter(function (c) { return PHONE[c]; })[0] || '';
+    var groups = PHONE[code], size = groups ? code.length + groups.reduce(function (a, b) { return a + b; }) : 15;
+    d = d.slice(0, size);
+    return {
+      code: code, groups: groups, digits: d, plus: plus,
+      ok: groups ? d.length === size && (code !== '7' || /^7[3-9]/.test(d)) : d.length >= 8 && d[0] !== '0'
+    };
+  }
   function formatPhone(v) {
-    var d = digits(v);
-    if (!d) return '';
-    if (d[0] === '8') d = '7' + d.slice(1);
-    if (d[0] !== '7') d = '7' + d;
-    d = d.slice(0, 11);
+    var p = parsePhone(v), rest = p.digits.slice(p.code.length);
+    if (!p.digits) return p.plus ? '+' : '';
+    if (p.digits === '0' && !p.plus) return '0'; // начало международного 00
+    if (!p.groups) return '+' + p.digits;
     // разделитель ставим, только когда за ним уже есть цифра — иначе его нельзя стереть
-    var r = '+7';
-    if (d.length > 1) r += ' (' + d.slice(1, 4);
-    if (d.length > 4) r += ') ' + d.slice(4, 7);
-    if (d.length > 7) r += '-' + d.slice(7, 9);
-    if (d.length > 9) r += '-' + d.slice(9, 11);
+    var r = '+' + p.code;
+    p.groups.forEach(function (n, k) {
+      var part = rest.slice(0, n); rest = rest.slice(n);
+      if (part) r += (k === 0 ? ' (' : k === 1 ? ') ' : '-') + part;
+    });
     return r;
   }
   function phoneMask(inp) {
     inp.addEventListener('input', function (e) {
-      if (e.inputType && e.inputType.indexOf('delete') === 0 && digits(inp.value).length <= 1) { inp.value = ''; return; }
+      if (/^delete/.test(e.inputType || '') && /^\+?7?$/.test(inp.value)) { inp.value = ''; return; }
       // курсор остаётся у той же цифры, даже если правят середину номера
       var before = digits(inp.value.slice(0, inp.selectionStart)).length, atEnd = inp.selectionStart === inp.value.length;
       inp.value = formatPhone(inp.value);
@@ -96,7 +118,7 @@
   /* ---------- Заявка → Telegram ---------- */
   function isValid(el) {
     if (el.type === 'checkbox') return el.checked;
-    if (el.type === 'tel') return digits(el.value).length === 11;
+    if (el.type === 'tel') return parsePhone(el.value).ok;
     return el.value.trim().length > 0;
   }
   function leadForm(form) {

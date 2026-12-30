@@ -30,8 +30,8 @@
 <meta name="twitter:description" content="Дизайнер Wiwentrack: рекламные баннеры, карточки товаров для Wildberries и Ozon, анимационные ролики и видеообложки. Под задачу и требования площадок. Ответ на заявку — за 2 часа.">
 <meta name="twitter:image" content="https://wiwentrack.github.io/img/og-image.jpg">
 <link rel="preload" href="fonts/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=9c6c9fa6">
-<script src="js/main.js?v=b9f69ccc" defer></script>
+<link rel="stylesheet" href="css/site.css?v=decb1486">
+<script src="js/main.js?v=14fae172" defer></script>
 <script src="js/reviews.js?v=07ea5179" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "name": "Wiwentrack", "description": "Дизайнер рекламных баннеров, карточек товаров для маркетплейсов и анимационных видео", "url": "https://wiwentrack.github.io/", "logo": "https://wiwentrack.github.io/img/logo.jpg", "image": "https://wiwentrack.github.io/img/og-image.jpg", "areaServed": "RU", "availableLanguage": "ru", "sameAs": ["https://www.youtube.com/@wiwentrack_money", "https://t.me/wiwentrack_money"], "knowsAbout": ["Рекламные баннеры", "Карточки товаров для маркетплейсов", "Инфографика", "Моушн-дизайн", "Анимационные видео"], "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "url": "https://t.me/wiwentrack", "availableLanguage": ["Russian"]}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Wiwentrack", "url": "https://wiwentrack.github.io/", "inLanguage": "ru"}</script>
@@ -190,8 +190,9 @@
     <input id="f-name" name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться" aria-describedby="f-name-err" required>
     <div class="err" id="f-name-err">Укажите имя</div></div>
   <div class="field"><label for="f-phone">Телефон *</label>
-    <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="f-phone-err" required>
-    <div class="err" id="f-phone-err">Введите номер полностью</div></div>
+    <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="f-phone-hint f-phone-err" required>
+    <div class="hint" id="f-phone-hint">Не из России? Начните с «+» и кода страны</div>
+    <div class="err" id="f-phone-err">Проверьте номер: код страны и все цифры</div></div>
   <div class="field"><label for="f-tg">Telegram (необязательно)</label>
     <input id="f-tg" name="telegram" type="text" placeholder="@username"></div>
   <div class="field"><label for="f-topic">Что нужно</label>
@@ -238,8 +239,9 @@
     <input id="m-name" name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться" aria-describedby="m-name-err" required>
     <div class="err" id="m-name-err">Укажите имя</div></div>
   <div class="field"><label for="m-phone">Телефон *</label>
-    <input id="m-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="m-phone-err" required>
-    <div class="err" id="m-phone-err">Введите номер полностью</div></div>
+    <input id="m-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" aria-describedby="m-phone-hint m-phone-err" required>
+    <div class="hint" id="m-phone-hint">Не из России? Начните с «+» и кода страны</div>
+    <div class="err" id="m-phone-err">Проверьте номер: код страны и все цифры</div></div>
   <div class="field"><label for="m-tg">Telegram (необязательно)</label>
     <input id="m-tg" name="telegram" type="text" placeholder="@username"></div>
   <div class="field"><label for="m-topic">Что нужно</label>
