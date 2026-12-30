@@ -160,36 +160,45 @@
     if (box && link.indexOf(TG_BASE + '?text=') === 0) { box.hidden = false; $('[data-tg-fallback-link]', box).href = link; }
   }
 
-  /* ---------- 3D-витрина: вкладки форматов ---------- */
+  /* ---------- Три формата: переключатель работ ---------- */
   function formats() {
-    var tabs = $$('.tab[data-format]'), dataEl = $('#fmt-data');
-    if (!tabs.length || !dataEl) return;
-    var fm = JSON.parse(dataEl.textContent), panel = $('#fmt-panel');
-    var title = $('[data-fmt-title]'), desc = $('[data-fmt-desc]'), specs = $('[data-fmt-specs]');
-    function show(i, fromScene) {
-      var f = fm[i]; if (!f) return;
-      tabs.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
-      title.textContent = f.t; desc.textContent = f.d;
-      specs.replaceChildren.apply(specs, f.s.map(function (p) {
-        var d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
-        b.textContent = p[0]; s.textContent = p[1]; d.append(b, s); return d;
-      }));
-      panel.setAttribute('aria-labelledby', tabs[i].id);
-      if (!fromScene) document.dispatchEvent(new CustomEvent('ww:format', { detail: { index: i } }));
+    var box = $('[data-formats]');
+    if (!box) return;
+    var tabs = $$('[role="tab"]', box), video = $('video', box), play = $('[data-play]', box), wanted = !REDUCED, seen = false;
+    function sync() { // ролик идёт, только когда его видно и человек не нажал паузу
+      var on = wanted && seen && !video.closest('[hidden]');
+      if (on) { video.muted = true; var p = video.play(); if (p) p.catch(function () { }); } else video.pause();
+    }
+    function show(i) {
+      tabs.forEach(function (t, k) {
+        t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = k !== i;
+      });
+      sync();
     }
     tabs.forEach(function (t, i) {
-      t.tabIndex = i ? -1 : 0;
       t.addEventListener('click', function () { show(i); });
       t.addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        var j = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        var j = (i + step + tabs.length) % tabs.length;
         tabs[j].focus(); show(j);
       });
     });
-    document.addEventListener('ww:format-scene', function (e) { show(e.detail.index, true); }); // подиум листает сам
+    play.addEventListener('click', function () { wanted = video.paused; sync(); });
+    ['play', 'pause'].forEach(function (n) {
+      video.addEventListener(n, function () { play.classList.toggle('is-on', !video.paused); play.setAttribute('aria-label', video.paused ? 'Включить ролик' : 'Остановить ролик'); });
+    });
+    new IntersectionObserver(function (en) {
+      seen = en[en.length - 1].isIntersecting;
+      // подгружаем работы остальных вкладок заранее, чтобы переключались без мигания
+      if (seen) $$('[hidden] img', box).forEach(function (im) { im.loading = 'eager'; });
+      sync();
+    }, { threshold: 0.2 }).observe(box);
   }
 
-  /* ---------- Логотип собирается из слоёв при прокрутке ----------
+  /* ---------- Первый экран: логотип собирается из слоёв при прокрутке ----------
      Координаты — в кадре 1672 × 941. Матрица [a, b, c, d, e, f] — куда слой приходит в конце. */
   var BUILD = {
     front: [1, 0, 0, 1, 290, -84],
@@ -199,21 +208,23 @@
   function build() {
     var box = $('[data-build]');
     if (!box || REDUCED) return null;
-    var stage = $('.build__stage', box), move = $('.build__move', box);
+    var pin = $('.hero__pin', box), view = $('.hero__view', box), stage = $('.hero__stage', box), move = $('.hero__move', box);
     var layers = Object.keys(BUILD).map(function (k) {
-      var el = $('.build__' + k, box), m = BUILD[k], x = Number(el.dataset.x), y = Number(el.dataset.y);
+      var el = $('.layer--' + k, box), m = BUILD[k], x = Number(el.dataset.x), y = Number(el.dataset.y);
       return { el: el, m: [m[0], m[1], m[2], m[3], m[0] * x + m[2] * y + m[4] - x, m[1] * x + m[3] * y + m[5] - y] };
     });
     box.classList.add('is-live');
-    var last = -1;
+    var last = -1, lastW = 0;
     return function () {
-      var r = box.getBoundingClientRect(), vh = window.innerHeight;
-      if (r.bottom < 0 || r.top > vh) return;
-      var p = Math.min(1, Math.max(0, (-r.top / (r.height - vh) - 0.06) / 0.72));
+      var r = box.getBoundingClientRect(), w = stage.clientWidth;
+      if (r.bottom < 0) return;
+      var p = Math.min(1, Math.max(0, window.scrollY / (r.height - pin.offsetHeight)) / 0.82);
       p = p * p * (3 - 2 * p);
-      if (Math.abs(p - last) < 0.0005) return;
-      last = p;
-      var u = stage.clientWidth / 1672, zoom = 1 + p * (window.innerWidth <= 900 ? 0.55 : 0.22);
+      if (Math.abs(p - last) < 0.0005 && w === lastW) return;
+      last = p; lastW = w;
+      // собранный знак занимает 681 × 803 из кадра — увеличиваем его, пока помещается
+      var u = w / 1672, fit = Math.min(view.clientHeight / (840 * u), view.clientWidth / (760 * u)), zoom = 1 + p * (Math.min(fit, 1.7) - 1);
+      box.style.setProperty('--q', p.toFixed(4));
       move.style.transform = 'scale(' + zoom.toFixed(4) + ') translate(' + (94 * u * p).toFixed(2) + 'px,' + (-21 * u * p).toFixed(2) + 'px)';
       layers.forEach(function (l) {
         var m = l.m;
@@ -239,15 +250,15 @@
     run();
   }
 
-  /* ---------- Афиша: логотип и слово чуть смещаются за курсором ---------- */
+  /* ---------- Первый экран: слои сдвигаются за курсором, ближние сильнее ---------- */
   function parallax() {
-    var poster = $('.poster');
-    if (!poster || REDUCED || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    var set = function (x, y) { poster.style.setProperty('--px', x); poster.style.setProperty('--py', y); };
-    poster.addEventListener('pointermove', function (e) {
-      set((e.clientX / poster.clientWidth * 2 - 1).toFixed(3), (e.clientY / poster.clientHeight * 2 - 1).toFixed(3));
+    var hero = $('.hero__pin');
+    if (!hero || REDUCED || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    var set = function (x, y) { hero.style.setProperty('--px', x); hero.style.setProperty('--py', y); };
+    hero.addEventListener('pointermove', function (e) {
+      set((e.clientX / hero.clientWidth * 2 - 1).toFixed(3), (e.clientY / hero.clientHeight * 2 - 1).toFixed(3));
     });
-    poster.addEventListener('pointerleave', function () { set(0, 0); });
+    hero.addEventListener('pointerleave', function () { set(0, 0); });
   }
 
   /* ---------- Плавающие кнопки не закрывают первый экран, форму и подвал ---------- */
@@ -258,12 +269,12 @@
       new IntersectionObserver(function (en) {
         seen[key] = en[en.length - 1].isIntersecting;
         var low = seen.form || seen.footer;
-        if (fab) fab.classList.toggle('is-hidden', Boolean(low || seen.poster || seen.build));
-        if (top) top.classList.toggle('is-hidden', Boolean(low || seen.build));
+        if (fab) fab.classList.toggle('is-hidden', Boolean(low || seen.hero));
+        if (top) top.classList.toggle('is-hidden', Boolean(low || seen.hero));
         if (mbar) mbar.classList.toggle('is-hidden', Boolean(low));
       }, { threshold: threshold }).observe(el);
     }
-    watch('.poster', 'poster', 0.35); watch('.order .form-box', 'form', 0.25); watch('.footer__bottom', 'footer', 0); watch('[data-build]', 'build', 0.2);
+    watch('.hero__pin', 'hero', 0.35); watch('.order .form-box', 'form', 0.25); watch('.footer__bottom', 'footer', 0);
     var svc = $('#services'), link = $('.nav a[href$="#services"]');
     if (svc && link) new IntersectionObserver(function (en) { link.classList.toggle('is-active', en[en.length - 1].isIntersecting); }, { rootMargin: '-40% 0px -50% 0px' }).observe(svc);
   }

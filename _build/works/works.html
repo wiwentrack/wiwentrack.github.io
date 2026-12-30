@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Работы-примеры для раздела «Три формата»</title>
+<!-- Каждый .a — отдельная картинка. Снимает shoot.js. Рендеры термоса (r/*.png) делает flask.py -->
+<style>
+@font-face { font-family: D; font-weight: 1 1000; src: url(../../fonts/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2); unicode-range: U+0400-045F; }
+@font-face { font-family: D; font-weight: 1 1000; src: url(../../fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: M; font-weight: 200 800; src: url(../../fonts/manrope-cyrillic-wght-normal.woff2); unicode-range: U+0400-045F; }
+@font-face { font-family: M; font-weight: 200 800; src: url(../../fonts/manrope-latin-wght-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #444; font-family: M; color: #fff; }
+.a { position: relative; overflow: hidden; margin: 20px; isolation: isolate; }
+.a > * { position: absolute; }
+.bg, .cut { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cut { z-index: 2; }
+h1 { font: 900 100px/.86 D; letter-spacing: -.01em; z-index: 1; }
+.p { font: 600 24px/1.35 M; z-index: 3; }
+.b { z-index: 3; background: #fff; color: #0a0a0b; font: 800 36px/1 D; padding: 22px 38px 20px; border-radius: 2px; }
+/* баннер в трёх размерах */
+#banner-wide { width: 1200px; height: 628px; }
+#banner-wide h1 { left: 56px; top: 56px; font-size: 178px; }
+#banner-wide .p { left: 276px; bottom: 64px; width: 260px; font-size: 22px; }
+#banner-wide .b { left: 60px; bottom: 58px; }
+#banner-square { width: 1080px; height: 1080px; }
+#banner-square h1 { left: 60px; top: 64px; font-size: 204px; }
+#banner-square .p { left: 64px; bottom: 194px; width: 400px; font-size: 30px; }
+#banner-square .b { left: 64px; bottom: 68px; font-size: 46px; padding: 28px 50px 25px; }
+#banner-tall { width: 1080px; height: 1920px; }
+#banner-tall h1 { left: 64px; top: 100px; font-size: 296px; white-space: nowrap; }
+#banner-tall .p { left: 68px; bottom: 282px; width: 340px; font-size: 42px; }
+#banner-tall .b { left: 64px; right: 64px; bottom: 90px; font-size: 64px; text-align: center; padding: 42px 0 38px; }
+/* карточка: главный слайд, преимущество, размеры */
+#card-1 { width: 1080px; height: 1440px; color: #0a0a0b; }
+#card-1 h1 { left: -14px; top: 196px; font-size: 640px; line-height: .8; color: #e3201b; letter-spacing: -.03em; }
+#card-1 .t { left: 60px; top: 58px; font: 800 92px/.95 D; z-index: 3; }
+#card-1 .u { left: 60px; top: 690px; font: 800 74px/1 D; color: #e3201b; z-index: 3; }
+#card-1 ul { left: 60px; bottom: 64px; list-style: none; padding: 0; z-index: 3; width: 440px; display: grid; gap: 26px; }
+#card-1 li { font: 600 27px/1.35 M; color: #2b2c30; }
+#card-1 li b { display: block; font: 800 74px/.95 D; color: #0a0a0b; }
+#card-2 { width: 1080px; height: 1440px; }
+#card-2 h1 { left: 60px; right: 40px; bottom: 70px; font-size: 250px; z-index: 3; }
+#card-2 .shade { inset: 45% 0 0; background: linear-gradient(#0a000000, #1a0102e6 62%); }
+#card-3 { width: 1080px; height: 1440px; color: #0a0a0b; }
+#card-3 .t { left: 60px; top: 56px; font: 900 170px/.9 D; }
+#card-3 .n { font: 900 150px/.8 D; z-index: 3; }
+#card-3 .n small { font: 700 38px/1 M; }
+#card-3 .cap { font: 600 30px/1.3 M; color: #2b2c30; z-index: 3; }
+#card-3 .l { background: #e3201b; z-index: 3; }
+.v { left: 262px; top: 336px; width: 4px; height: 994px; }
+.v1 { left: 246px; top: 336px; width: 36px; height: 4px; }
+.v2 { left: 246px; top: 1328px; width: 36px; height: 4px; }
+.n1 { left: 52px; top: 730px; }
+.c1 { left: 56px; top: 868px; }
+.n2 { right: 56px; top: 1106px; text-align: right; }
+.c2 { right: 60px; top: 1244px; text-align: right; }
+</style>
+</head>
+<body>
+<div class="a" id="banner-wide"><img class="bg" src="r/wide.png" alt=""><h1>Кофе горячий<br>до вечера</h1><img class="cut" src="r/wide-cut.png" alt=""><div class="b">Купить</div><div class="p">Стальной термос<br>на 750&nbsp;мл</div></div>
+<div class="a" id="banner-square"><img class="bg" src="r/square.png" alt=""><h1>Кофе<br>горячий<br>до вечера</h1><img class="cut" src="r/square-cut.png" alt=""><div class="p">Стальной термос<br>на 750&nbsp;мл</div><div class="b">Купить</div></div>
+<div class="a" id="banner-tall"><img class="bg" src="r/tall.png" alt=""><h1>Кофе<br>горячий<br>до вечера</h1><img class="cut" src="r/tall-cut.png" alt=""><div class="p">Стальной термос<br>на 750&nbsp;мл</div><div class="b">Купить</div></div>
+<div class="a" id="card-1"><img class="bg" src="r/card.png" alt=""><div class="t">Стальной термос</div><h1>750</h1><div class="u">миллилитров</div><img class="cut" src="r/card-cut.png" alt="">
+  <ul><li><b>12 часов</b>держит кофе горячим</li><li><b>380 граммов</b>весит пустой</li><li><b>Не течёт</b>можно бросить в сумку</li></ul></div>
+<div class="a" id="card-2"><img class="bg" src="r/lid.png" alt=""><div class="shade"></div><h1>Не течёт<br>в сумке</h1></div>
+<div class="a" id="card-3"><img class="bg" src="r/size.png" alt=""><div class="t">Размеры</div>
+  <div class="l v"></div><div class="l v1"></div><div class="l v2"></div>
+  <div class="n n1">29<small> см</small></div><div class="cap c1">с петлёй</div>
+  <div class="n n2">7,7<small> см</small></div><div class="cap c2">влезает<br>в подстаканник</div></div>
+</body>
+</html>

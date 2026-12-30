@@ -1,7 +1,8 @@
 """Готовит картинки логотипа для сайта из пяти исходных фото.
 Запуск: python3 _build/photos.py ПАПКА   (в ней 1.jpg … 5.jpg; нужны pillow, numpy, scipy)
   1 — слои врозь (отсюда вырезаны три слоя для сборки при прокрутке)   2 — слои ближе
-  3 — знак под углом   4 — знак анфас (первый экран, шапка, иконки)    5 — постер на красном фоне (превью для соцсетей)
+  3 — знак под углом   4 — знак анфас (шапка, внутренние страницы, иконки)    5 — постер на красном фоне (превью для соцсетей)
+Если рядом лежит 1-2x.png (фото 1, увеличенное вдвое нейросетью Real-ESRGAN), слои для первого экрана берутся из него — чётче на экранах Retina.
 """
 import os, sys, tempfile
 import numpy as np
@@ -33,9 +34,10 @@ a=load(1); lum=a.max(2); R,G,B=a[...,0],a[...,1],a[...,2]; H,W=lum.shape; yy,xx=
 m=keep(nd.binary_opening(lum>9,S8),500); l,k=nd.label(m,S8)
 ids=[i for i in range(1,k+1) if (xx[l==i].min()<330)]; front=np.isin(l,ids)
 rest=m&~front
-red=(R>55)&(R>G*1.8)&(R>B*1.6)&(xx>395); red=keep(red,300)
+red=(R>30)&(R>G*1.6)&(R>B*1.4)&(xx>395); red=keep(red,300)
 right=np.where(red.any(1),W-1-np.argmax(red[:,::-1],1),-1); right=np.where(right<1096,right,-1)
-frame=rest&(xx<=nd.maximum_filter1d(right,3)[:,None]+2); plate=keep(rest&~frame,4000)
+# рамка и подложка соприкасаются только в полосе x 925…1095, y < 470 — там делим по красной кромке
+frame=rest&((xx<925)|((yy>470)&(xx<1095))|(xx<=nd.maximum_filter1d(right,9)[:,None]+2)); plate=keep(rest&~frame,4000)
 front=nd.binary_closing(front,S8,iterations=2)
 f=nd.binary_closing(keep(frame,1500),S8,iterations=3)
 # полотно дороги внутри рамки — непрозрачное, проём под W и под надпись — сквозной
@@ -58,9 +60,17 @@ Image.fromarray(b.astype(np.uint8)).save(O+'angle.png')
 # ------------------------------------------------ готовые файлы
 def rs(im,w): return im.resize((w,round(im.height*w/im.width)),Image.LANCZOS)
 def wp(im,n,q=84): im.save(T+n,quality=q,method=6,alpha_quality=90); print(n,im.size,os.path.getsize(T+n)//1024,'КБ')
-e=Image.open(O+'emblem.png'); wp(rs(e,1560),'emblem.webp',82); wp(rs(e,900),'emblem-900.webp',82)
+e=Image.open(O+'emblem.png'); wp(rs(e,900),'emblem-900.webp',82)
 mk=e.crop((180,0,1562,618)); wp(rs(mk,224),'mark.webp',88)
-for n in ('front','frame','plate'): wp(Image.open(O+n+'.png'),f'build-{n}.webp',84)
+hd = Image.open(D+'1-2x.png').convert('RGB') if os.path.exists(D+'1-2x.png') else None
+for n, (x, y) in (('front', (155, 229)), ('frame', (402, 88)), ('plate', (926, 8))):
+    lay = Image.open(O+n+'.png'); big = lay.resize((lay.width*2, lay.height*2), Image.LANCZOS)
+    if hd:
+        a2 = big.getchannel('A'); c = np.asarray(hd.crop((x*2, y*2, x*2+big.width, y*2+big.height))).astype(float)
+        m = np.asarray(a2).astype(float)/255; edge = (m > 0) & (nd.minimum_filter(m, 17) < .02)  # синий отлив у кромки
+        blue = (c[..., 2] > c[..., 0]+4) & edge; c[blue] = c[blue].mean(1, keepdims=True)*.8
+        big = Image.fromarray(c.clip(0, 255).astype(np.uint8)); big.putalpha(a2)
+    wp(big, f'build-{n}-2x.webp', 78); wp(big.resize(lay.size, Image.LANCZOS), f'build-{n}.webp', 84)
 wp(rs(Image.open(D+'2.jpg').convert('RGB'),1280),'logo-layers.webp',80)
 wp(rs(Image.open(O+'angle.png').convert('RGB'),1200),'logo-angle.webp',82)
 wp(rs(Image.open(D+'5.jpg').convert('RGB'),1000),'logo-poster.webp',80)

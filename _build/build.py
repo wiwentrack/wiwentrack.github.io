@@ -15,6 +15,8 @@ I = {
  "phone": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
  "arrow": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
  "up": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>',
+ "play": '<svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+ "pause": '<svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z"/></svg>',
  "out": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>',
 }
 def ico(n): return I[n]
@@ -33,17 +35,16 @@ NAV = [("index.html#services", "Услуги", "services"), ("cases.html", "Ке
        ("reviews.html", "Отзывы", "reviews"), ("contacts.html", "Контакты", "contacts")]
 
 # ------------------------------------------------------------------ данные
+# Работы-примеры: один придуманный товар в трёх форматах. Исходники — _build/works/
 FORMATS = [
-  ("banner", "Баннер", "Рекламный баннер",
-   "Статичный или анимированный баннер для таргета, соцсетей и сайтов. Делаю несколько вариантов для A/B-теста и адаптирую под все размеры.",
-   [("A/B", "варианты"), ("Все", "размеры"), ("PNG, GIF", "форматы")]),
-  ("card", "Карточка", "Карточка товара",
-   "Главный слайд с оффером и инфографика для Wildberries, Ozon и Яндекс Маркета — по требованиям площадки.",
-   [("Главный", "слайд"), ("Инфографика", "преимуществ"), ("WB, Ozon", "площадки")]),
-  ("video", "Видео", "Анимационное видео",
-   "Рекламный ролик, видеообложка для карточки или сторис: раскадровка, анимация графики и текста, субтитры.",
-   [("Раскадровка", "до анимации"), ("Субтитры", "и музыка"), ("MP4", "под соцсети")]),
+  ("banner", "Баннер", "Статичный или анимированный баннер для таргета, соцсетей и сайтов. Делаю несколько вариантов для A/B-теста и адаптирую под все размеры.",
+   "Один макет в трёх размерах: лента, квадрат, сторис"),
+  ("card", "Карточка", "Главный слайд с оффером и инфографика для Wildberries, Ozon и Яндекс Маркета — по требованиям площадки.",
+   "Главный слайд, преимущество и размеры"),
+  ("video", "Видео", "Рекламный ролик, видеообложка для карточки или сторис: раскадровка, анимация графики и текста, субтитры. Отдаю в MP4.",
+   "Ролик 9:16 и его раскадровка"),
 ]
+SHOTS = [("0:00", "Крупный план", "Утро, кофе только налили"), ("0:02", "Поворот", "Часы бегут с шести до восемнадцати"), ("0:04", "Финал", "Кофе всё ещё горячий, товар и кнопка")]
 
 SERVICES = [
   ("Рекламные баннеры", "Для таргета, соцсетей, сайтов и рекламных сетей. Несколько вариантов, чтобы проверить, какой работает лучше.",
@@ -141,8 +142,8 @@ def head(title, desc, path, *, robots="index, follow", ld=(), crumbs=None, scene
     if crumbs:
         lds.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": url_of(h)} for i, (h, n) in enumerate(crumbs)]})
-    search = ('<meta name="claude:search" content="Сайт дизайнера Wiwentrack в стиле афиши: красный фон, уходящий в чёрный, огромное объёмное слово WIWENTRACK и хромированный логотип в центре. '
-              'Ниже услуги списком, 3D-подиум с форматами работ, логотип, который собирается из слоёв при прокрутке, кейсы, отзывы, вопросы и форма заявки в Telegram. Похож на сайт-портфолио фрилансера или дизайн-студии.">\n') if path == "index.html" else ""
+    search = ('<meta name="claude:search" content="Сайт дизайнера Wiwentrack на чёрном фоне: хромированный логотип разобран на три слоя и собирается при прокрутке, сзади разгорается красный свет. '
+              'Ниже услуги списком, примеры баннера, карточки товара и ролика с переключением, кейсы, отзывы, вопросы и форма заявки в Telegram. Похож на сайт-портфолио фрилансера или дизайн-студии.">\n') if path == "index.html" else ""
     scripts = f'<script src="{asset("js/main.js")}" defer></script>'
     if reviews: scripts += f'\n<script src="{asset("js/reviews.js")}" defer></script>'
     # 3D (170 КБ) подгружает main.js после полной загрузки страницы
@@ -238,14 +239,10 @@ def modal():
 </div>
 '''
 
-def word_files():
-    """Слово WIWENTRACK контурами (без загрузки шрифта): для первого экрана и подвала."""
-    with open(os.path.join(ROOT, "_build/scene3d/src/word-glyphs.json"), encoding="utf-8") as f: g = json.load(f)
-    d, scale = "".join(g["glyphs"]), f'scale({985 / g["advance"]:.4f} {172 / g["size"]:.4f})'
-    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 {}">{}</svg>'
-    write("img/word-hero.svg", svg.format(470, f'''<defs><linearGradient id="g" x1="0" y1="{-g["capHeight"]}" x2="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc6be"/><stop offset=".68" stop-color="#ffc6be" stop-opacity="0"/></linearGradient><path id="w" d="{d}"/></defs>
-<use href="#w" fill="#ffd6cf" transform="translate(7.5 150) {scale}"/><g transform="translate(0 168) scale(1 2.05)"><use href="#w" fill="url(#g)" transform="translate(7.5 142) {scale}"/></g>'''))
-    write("img/word.svg", svg.format(135, f'<path fill="#e3201b" transform="translate(7.5 130) {scale}" d="{d}"/>'))
+def word_file():
+    """Слово WIWENTRACK контурами (без загрузки шрифта) для подвала."""
+    with open(os.path.join(ROOT, "_build/word-glyphs.json"), encoding="utf-8") as f: g = json.load(f)
+    write("img/word.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 135"><path fill="#e3201b" transform="translate(7.5 130) scale({985 / g["advance"]:.4f} {172 / g["size"]:.4f})" d="{"".join(g["glyphs"])}"/></svg>')
 
 def footer():
     return f'''<footer class="footer">
@@ -314,21 +311,31 @@ def case_full(c):
 </article>'''
 
 # ---- логотип по слоям: вырезан из фото «слои», координаты — в кадре 1672 × 941
-LAYERS = [("plate", 925, 8, 742, 690), ("frame", 402, 90, 681, 803), ("front", 155, 229, 568, 709)]
-LAYER_NAMES = ["Хромированная надпись", "Красная рамка-трасса", "Чёрная подложка"]
-def build_block():
-    imgs = "".join(f'<img class="build__{n}" src="img/build-{n}.webp" alt="" width="{w}" height="{h}" data-x="{x}" data-y="{y}" loading="lazy" decoding="async">' for n, x, y, w, h in LAYERS)
-    return f'''<div class="build" data-build>
-  <div class="build__pin">
-    <figure class="wrap build__fig">
-      <div class="build__stage" role="img" aria-label="Логотип Wiwentrack, разобранный на три слоя: надпись, рамка и подложка"><div class="build__move">{imgs}</div></div>
-      <figcaption>
-        <div class="build__text"><h3 class="h-m">Логотип из трёх слоёв</h3><p><span class="build__still">Надпись, рамка и подложка по отдельности.</span><span class="build__hint">Прокрутите, и он соберётся.</span></p></div>
-        <ul class="build__layers">{"".join(f"<li>{x}</li>" for x in LAYER_NAMES)}</ul>
-      </figcaption>
-    </figure>
-  </div>
-</div>'''
+LAYERS = [("plate", 926, 8, 741, 690), ("frame", 402, 88, 681, 806), ("front", 155, 229, 568, 709)]
+def layers_html():
+    return "".join(f'<img class="layer layer--{n}" src="img/build-{n}.webp" srcset="img/build-{n}.webp {w}w, img/build-{n}-2x.webp {w * 2}w" sizes="(max-width: 900px) {w * 100 // 1672 + 1}vw, {w * 1000 // 1672}px" alt="" width="{w}" height="{h}" data-x="{x}" data-y="{y}" fetchpriority="high">' for n, x, y, w, h in LAYERS)
+
+def pic(name, w, h, alt, cls=""):
+    return f'<img{f" class={chr(34)}{cls}{chr(34)}" if cls else ""} src="img/{name}.webp" alt="{alt}" width="{w}" height="{h}" loading="lazy" decoding="async">'
+def fmt_visual(k):
+    if k == "banner":
+        return (pic("work-banner-wide", 1200, 628, "Баннер 1200 × 628: термос на красном фоне, заголовок «Кофе горячий до вечера»", "w-wide")
+                + pic("work-banner-square", 1080, 1080, "Тот же баннер в квадрате 1080 × 1080", "w-square")
+                + pic("work-banner-tall", 810, 1440, "Тот же баннер для сторис 1080 × 1920", "w-tall"))
+    if k == "card":
+        return (pic("work-card-1", 960, 1280, "Главный слайд карточки: термос 750 мл и три преимущества", "w-main")
+                + pic("work-card-2", 720, 960, "Слайд с преимуществом: крышка не протекает", "w-side")
+                + pic("work-card-3", 720, 960, "Слайд с размерами: высота и диаметр термоса", "w-side"))
+    rows = "".join(f'<li>{pic(f"work-shot-{n}", 270, 480, f"Кадр ролика: {a.lower()}")}<div><time>{t}</time><b>{a}</b><span>{d}</span></div></li>' for n, (t, a, d) in enumerate(SHOTS, 1))
+    return f'''<div class="w-video"><video src="img/work-video.mp4" poster="img/work-video-poster.webp" width="720" height="1280" muted loop playsinline preload="none" aria-label="Пример рекламного ролика: термос, часы бегут с шести утра до шести вечера"></video>
+      <button class="w-play" type="button" aria-label="Включить ролик" data-play>{ico("play")}{ico("pause")}</button></div><ol class="shots-list">{rows}</ol>'''
+def formats_block():
+    tabs = "".join(f'<button class="fmt__tab" type="button" role="tab" id="tab-{k}" aria-controls="fmt-{k}" aria-selected="{"false" if n else "true"}"{" tabindex=\"-1\"" if n else ""}>{name}</button>' for n, (k, name, _d, _c) in enumerate(FORMATS))
+    panels = "".join(f'''<div class="fmt__panel" role="tabpanel" id="fmt-{k}" aria-labelledby="tab-{k}"{" hidden" if n else ""}>
+        <p class="fmt__text">{d}</p>
+        <figure class="fmt__work fmt__work--{k}"><div class="fmt__art">{fmt_visual(k)}</div><figcaption>{c}</figcaption></figure>
+      </div>''' for n, (k, _n, d, c) in enumerate(FORMATS))
+    return f'''<div class="fmt" data-formats><div class="fmt__tabs" role="tablist" aria-label="Форматы работ" aria-orientation="vertical">{tabs}</div>{panels}</div>'''
 
 LOGO_SHOTS = [
   ("logo-poster.webp", 1000, 1000, "Логотип Wiwentrack на красно-чёрном фоне", "Постер: знак на фоне с подсветкой"),
@@ -373,7 +380,7 @@ def page_hero(crumbs, title, lead, art="", cls=""):
     return f'''<section class="page-hero on-red{" " + cls if cls else ""}">{pic}<div class="wrap">{crumbs_html(crumbs)}
     <h1>{title}</h1><p class="lead">{lead}</p></div></section>'''
 
-word_files()
+word_file()
 
 # ================================================================== ГЛАВНАЯ
 website_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "Wiwentrack", "url": SITE + "/", "inLanguage": "ru"}
@@ -386,64 +393,53 @@ faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
 
 svc_rows = "".join(f'''<div class="svc-row rv"><h3>{t}</h3><div><p>{d}</p><small>{sm}</small></div>
   <a class="link" href="#order" data-open-modal="svc" data-topic="{topic}" aria-label="{lbl}: {topic.lower()}">{lbl} {ico("arrow")}</a></div>''' for t, d, sm, topic, lbl in SERVICES)
-tabs = "".join(f'<button class="tab" type="button" role="tab" id="tab-{k}" aria-controls="fmt-panel" aria-selected="{"true" if n == 0 else "false"}" data-format="{n}">{short}</button>' for n, (k, short, *_r) in enumerate(FORMATS))
-fmt_data = json.dumps([{"t": t, "d": d, "s": s} for k, short, t, d, s in FORMATS], ensure_ascii=False)
-k0, s0, t0, d0, sp0 = FORMATS[0]
 mq = "".join(f"<span>{w}</span><i>/</i>" for w in MARQUEE)
 index = head("Wiwentrack — дизайн рекламных баннеров, карточек товаров и анимационных видео",
              "Дизайнер Wiwentrack: рекламные баннеры, карточки товаров для Wildberries и Ozon, анимационные ролики и видеообложки. Под задачу и требования площадок. Ответ на заявку — за 2 часа.",
-             "index.html", ld=[website_ld, service_ld, faq_ld], scenes=True, reviews=True) + header("home") + f'''
+             "index.html", ld=[website_ld, service_ld, faq_ld], reviews=True) + header("home") + f'''
 <main id="main">
-  <section class="poster" aria-labelledby="hero-title">
-    <div class="poster__3d" data-scene="word" aria-hidden="true"></div>
-    <img class="poster__words" src="img/word-hero.svg" alt="" width="1000" height="470" fetchpriority="high">
-    <div class="poster__emblem"><img src="img/emblem-900.webp" srcset="img/emblem-900.webp 900w, img/emblem.webp 1560w" sizes="(max-width: 900px) 92vw, 820px" alt="Логотип Wiwentrack" width="1560" height="874" fetchpriority="high"></div>
-    <div class="wrap poster__in">
+  <section class="hero" aria-labelledby="hero-title" data-build>
+    <div class="hero__pin">
+    <div class="hero__glow" aria-hidden="true"></div>
+    <div class="hero__view"><div class="hero__stage" role="img" aria-label="Логотип Wiwentrack из трёх слоёв: хромированная надпись, красная рамка-трасса и чёрная подложка"><div class="hero__move">{layers_html()}</div></div></div>
+    <div class="wrap hero__in">
       <h1 id="hero-title">Баннеры, карточки для маркетплейсов и анимация</h1>
-      <div class="poster__main">
+      <div class="hero__main">
         <p class="lead">Дизайн, который замечают в ленте и выбирают в поиске. Веду каждый проект сам — от брифа до файлов.</p>
-        <div class="poster__cta">
+        <div class="hero__cta">
           <a class="btn btn--red" href="#order" data-open-modal="hero">Заказать дизайн {ico("arrow")}</a>
           {out(TG_DM, "Написать в Telegram " + ico("out"), "link")}
         </div>
       </div>
-      <figure class="poster__side">
-        <figcaption><span>Переговоры и вопросы — наведите камеру или пишите</span>{out(TG_DM, "@wiwentrack", "poster__tg")}<span>отвечу в течение двух часов</span></figcaption>
-        {out(TG_DM, QR_IMG.format(132, ""), "poster__qr", 'aria-label="Открыть чат @wiwentrack в Telegram"')}
+      <figure class="hero__side">
+        <figcaption><span>Переговоры и вопросы — наведите камеру или пишите</span>{out(TG_DM, "@wiwentrack", "hero__tg")}<span>отвечу в течение двух часов</span></figcaption>
+        {out(TG_DM, QR_IMG.format(132, ""), "hero__qr", 'aria-label="Открыть чат @wiwentrack в Telegram"')}
       </figure>
+    </div>
     </div>
   </section>
   <div class="marquee" aria-hidden="true"><div class="marquee__row">{mq}{mq}</div></div>
 
-  <section class="sec on-paper" id="services" aria-labelledby="svc-title">
+  <section class="sec on-ink" id="services" aria-labelledby="svc-title">
     <div class="wrap">
       <div class="sec__head"><h2 id="svc-title">Чем могу помочь</h2><p class="muted">Можно заказать что-то одно или оформить всё в одном стиле.</p></div>
       <div class="svc-list">{svc_rows}</div>
     </div>
   </section>
 
-  <section class="sec on-ink" id="showroom" aria-labelledby="show-title">
-    <div class="wrap showroom">
-      <div class="showroom__stage" data-scene="showroom" aria-hidden="true">
-        <img class="poster-img" src="img/showroom-poster.webp" alt="" width="1200" height="960" loading="lazy" decoding="async">
-      </div>
-      <div>
-        <h2 id="show-title">Три формата</h2>
-        <div class="tabs" role="tablist" aria-label="Форматы работ">{tabs}</div>
-        <div class="tabpanel" id="fmt-panel" role="tabpanel" aria-labelledby="tab-{k0}">
-          <h3 class="h-s" data-fmt-title>{t0}</h3>
-          <p class="muted" data-fmt-desc>{d0}</p>
-          <div class="specline" data-fmt-specs>{"".join(f"<div><b>{a}</b><span>{b}</span></div>" for a, b in sp0)}</div>
-        </div>
-        <p class="drag-hint">Подиум можно повернуть мышкой или пальцем.</p>
-        <script type="application/json" id="fmt-data">{fmt_data}</script>
-      </div>
+  <section class="sec on-paper" id="formats" aria-labelledby="fmt-title">
+    <div class="wrap">
+      <div class="sec__head"><h2 class="h-m" id="fmt-title">Три формата</h2><p class="muted">Один товар в баннере, карточке и ролике. Термос придуман для примера.</p></div>
+      {formats_block()}
     </div>
   </section>
 
-  <section class="sec on-ink sec--cases" id="cases" aria-labelledby="cases-title">
+  <section class="sec on-ink" id="cases" aria-labelledby="cases-title">
     <div class="wrap sec__head"><h2 id="cases-title">Кейсы</h2><a class="link" href="cases.html">Все кейсы {ico("arrow")}</a></div>
-    {build_block()}
+    <article class="wrap case-lead rv">
+      <figure>{pic("logo-poster", 1000, 1000, "Логотип Wiwentrack на красно-чёрном фоне")}<figcaption>Постер со знаком Wiwentrack</figcaption></figure>
+      <div><h3 class="h-m">Логотип Wiwentrack</h3><p>Собственный знак: надпись из шлифованного металла, рамка в виде гоночной трассы и чёрная подложка.</p><a class="link" href="cases.html#logo">Смотреть кейс {ico("arrow")}</a></div>
+    </article>
     <div class="wrap cases">{"".join(case_card(c) for c in CASES[:3])}</div>
   </section>
 
