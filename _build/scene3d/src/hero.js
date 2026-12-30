@@ -242,7 +242,9 @@ class Hero {
   }
   resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight, small = SMALL.matches; if (!w || !h) return;
-    const dpr = Math.min(devicePixelRatio || 1, small ? 1.4 : 1.5) * [1, 0.75, 0.6][this.level];
+    // 0 — полное качество; 1 — без размытия, пиксель в пиксель; 2 — чуть мягче, но подписи ещё читаются
+    const full = Math.min(devicePixelRatio || 1, small ? 1.4 : 1.5), dpr = this.level ? Math.min(full, small ? 1.2 : 1) * (this.level === 2 ? 0.85 : 1) : full;
+    this.bokeh.enabled = !this.level && !small;
     this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(dpr); this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     // знак держим целиком в кадре: на узком экране отъезжаем и ставим его ниже текста
@@ -298,7 +300,7 @@ class Hero {
       // не помогло — останавливаем полёт, кадр обновляется только при прокрутке
       if (ms < 1500 && (++seen > 20 || ms > 250)) {
         slow = slow * 0.95 + (ms > 250 ? 0.3 : ms > (this.phone ? 48 : 30) ? 0.05 : 0);
-        if (slow > 0.6) { this.level++; slow = 0; seen = 0; if (this.level > 2) { this.still = true; return; } if (this.level === 2) this.bokeh.enabled = false; this.resize(); }
+        if (slow > 0.6) { this.level++; slow = 0; seen = 0; if (this.level > 2) { this.still = true; this.level = 1; } this.resize(); if (this.still) return; }
       }
       this.move(Math.min(ms / 1000, 0.05)); this.render(); this.raf = requestAnimationFrame(tick);
     };
