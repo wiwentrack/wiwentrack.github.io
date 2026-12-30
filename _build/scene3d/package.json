@@ -6,9 +6,9 @@
     "build": "esbuild src/scene3d.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --loader:.jpg=dataurl --banner:js=\"/*! WIWENTRACK 3D. Включает three.js — MIT License, (c) 2010-2025 three.js authors, https://threejs.org */\" --outfile=../../js/scene3d.js"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "opentype.js": "^2.0.2",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "wawoff2": "^2.0.1"
   }
 }

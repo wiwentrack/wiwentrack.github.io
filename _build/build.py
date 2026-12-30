@@ -1,7 +1,7 @@
 """Сборка HTML-страниц сайта Wiwentrack.
 Запуск из корня проекта:  python3 _build/build.py
 """
-import json, os
+import base64, hashlib, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://wiwentrack.github.io"  # когда подключите wiwentrack.ru, поставить его сюда
@@ -117,7 +117,15 @@ ORG = {"@context": "https://schema.org", "@type": "ProfessionalService", "name":
 
 def url_of(path): return SITE + "/" + ("" if path == "index.html" else path)
 
-def head(title, desc, path, *, robots="index, follow", ld=(), crumbs=None, scenes=False, reviews=False, canonical=True, extra_head=""):
+def csp(inline_scripts=()):
+    """Политика безопасности контента: скрипты, шрифты и картинки — только с самого сайта.
+    Встроенные исполняемые скрипты разрешены только по хэшу (sha256)."""
+    hashes = "".join(f" 'sha256-{base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()}'" for x in inline_scripts)
+    return ("default-src 'self'; script-src 'self'" + hashes + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+            "font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self' blob:; "
+            "manifest-src 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
+
+def head(title, desc, path, *, robots="index, follow", ld=(), crumbs=None, scenes=False, reviews=False, canonical=True, extra_head="", inline_scripts=()):
     lds = [ORG] + list(ld)
     if crumbs:
         lds.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
@@ -132,6 +140,8 @@ def head(title, desc, path, *, robots="index, follow", ld=(), crumbs=None, scene
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{csp(inline_scripts)}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 {extra_head}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 {search}<meta name="description" content="{desc}">
@@ -199,7 +209,7 @@ def form(src, p):
     <input id="{p}-tg" name="telegram" type="text" placeholder="@username"></div>
   <div class="field"><label for="{p}-topic">Что нужно</label>
     <select id="{p}-topic" name="topic">{opts}</select></div>
-  <label class="agree"><input type="checkbox" name="agree" required> <span>Соглашаюсь с <a href="privacy.html" target="_blank">политикой конфиденциальности</a> и обработкой персональных данных</span></label>
+  <label class="agree"><input type="checkbox" name="agree" required> <span>Соглашаюсь с <a href="privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a> и обработкой персональных данных</span></label>
   <button class="btn btn--red btn--block" type="submit">Отправить заявку {ico("arrow")}</button>
   <p class="form__note">Заявка откроется в Telegram — останется нажать «Отправить». Отвечу в течение 2 часов.</p>
 </form>'''
@@ -532,11 +542,12 @@ write("thanks.html", head("Спасибо за заявку! — Wiwentrack",
 ''' + tail(with_modal=False))
 
 # ================================================================== 404
+BASE_FIX_JS = "if(/^(localhost|127\\.0\\.0\\.1|(.+\\.)?wiwentrack\\.(ru|github\\.io))$/.test(location.hostname))document.write('<base href=\"/\">')"
 base_fix = ('<!-- На сервере 404 может открыться по любому пути (/a/b/c) — тогда файлы берём от корня сайта -->\n'
-            '<script>if(/^(localhost|127\\.0\\.0\\.1|(.+\\.)?wiwentrack\\.(ru|github\\.io))$/.test(location.hostname))document.write(\'<base href="/">\')</script>\n')
+            f'<script>{BASE_FIX_JS}</script>\n')
 write("404.html", head("Страница не найдена (404) — Wiwentrack",
       "Такой страницы на сайте Wiwentrack нет. Вернитесь на главную, посмотрите кейсы или напишите мне в Telegram.",
-      "404.html", robots="noindex, follow", scenes=True, canonical=False, extra_head=base_fix) + header("") + f'''
+      "404.html", robots="noindex, follow", scenes=True, canonical=False, extra_head=base_fix, inline_scripts=[BASE_FIX_JS]) + header("") + f'''
 <main id="main">
   <section class="sec on-ink center" style="padding-top:30px"><div class="wrap">
     <div class="stage404" data-scene="crash" aria-hidden="true"><div class="poster-img">404</div></div>

@@ -1,13 +1,53 @@
 """Локальный сервер для сайта Wiwentrack: python3 serve.py → http://localhost:8000
-Отдаёт собственную страницу 404.html для несуществующих адресов."""
-import http.server, os, socketserver
+Нужен только для просмотра на своём компьютере (на GitHub Pages он не используется).
 
-PORT = 8000
+Безопасность:
+- слушает только этот компьютер (127.0.0.1), из локальной сети сайт не виден;
+- не показывает списки файлов в папках;
+- не отдаёт служебные файлы и папки (.git, _build, файлы с точкой в начале);
+- отдаёт защитные заголовки и собственную страницу 404.
+"""
+import http.server, os, socketserver, urllib.parse
+
+HOST, PORT = "127.0.0.1", 8000
 ROOT = os.path.dirname(os.path.abspath(__file__))
+HIDDEN = ("_build", "serve.py", "README.md")
+
+HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=ROOT, **kw)
+
+    def end_headers(self):
+        for k, v in HEADERS.items():
+            self.send_header(k, v)
+        super().end_headers()
+
+    def _blocked(self):
+        parts = [p for p in urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).split("/") if p]
+        return any(p.startswith(".") for p in parts) or (parts and parts[0] in HIDDEN)
+
+    def send_head(self):
+        if self._blocked():
+            self.send_error(404)
+            return None
+        path = self.translate_path(self.path)
+        if os.path.isdir(path) and not os.path.exists(os.path.join(path, "index.html")):
+            self.send_error(404)  # без списка файлов в папке
+            return None
+        return super().send_head()
+
+    def list_directory(self, path):
+        self.send_error(404)
+        return None
 
     def send_error(self, code, message=None, explain=None):
         if code == 404:
@@ -17,10 +57,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body)
+            if self.command != "HEAD":
+                self.wfile.write(body)
         else:
             super().send_error(code, message, explain)
 
-with socketserver.TCPServer(("", PORT), Handler) as httpd:
-    print(f"Сайт запущен: http://localhost:{PORT}  (Ctrl+C — остановить)")
-    httpd.serve_forever()
+
+class Server(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+if __name__ == "__main__":
+    with Server((HOST, PORT), Handler) as httpd:
+        print(f"Сайт запущен: http://localhost:{PORT}  (Ctrl+C — остановить)")
+        httpd.serve_forever()

@@ -21,8 +21,13 @@ var REVIEWS = [
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  // ссылка на источник — только http(s), чтобы в href не попал javascript: и подобное
+  function safeUrl(u) {
+    try { var x = new URL(String(u || ''), location.href); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
+  }
   function card(r) {
-    var src = r.link ? '<a class="review__src" href="' + esc(r.link) + '" target="_blank" rel="noopener">Источник отзыва →</a>' : '';
+    var href = safeUrl(r.link);
+    var src = href ? '<a class="review__src" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">Источник отзыва →</a>' : '';
     return '<article class="review panel">' +
       '<div class="review__stars" aria-label="Оценка 5 из 5">★★★★★</div>' +
       '<blockquote>«' + esc(r.text) + '»</blockquote>' +

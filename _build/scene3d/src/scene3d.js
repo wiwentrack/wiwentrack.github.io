@@ -1,17 +1,12 @@
-/* WIWENTRACK v2 — 3D-сцены (three.js). Сборка: npm run build → js/scene3d.js
-   track    — гоночная трасса с рекламными щитами (первый экран)
+/* WIWENTRACK — 3D-сцены (three.js). Сборка: npm run build → js/scene3d.js
+   word     — объёмная надпись WIWENTRACK на первом экране
    showroom — поворотный подиум с форматами работ
    crash    — «сход с трассы» для страницы 404 */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import WORD from './word-glyphs.json';
-import LOGO_URL from './logo-tex.jpg';
 
 const RED = 0xe10600;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,7 +15,7 @@ const FD = '"Unbounded", "Arial Black", Arial, sans-serif';
 const FB = '"Manrope", "Segoe UI", Arial, sans-serif';
 
 /* ====================================================== сцена-обвязка */
-function makeStage(host, { fov = 35, maxDpr = 2, bloom = null, clear = 0x000000, shadows = false } = {}) {
+function makeStage(host, { fov = 35, maxDpr = 2, shadows = false } = {}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   let renderer;
@@ -40,17 +35,6 @@ function makeStage(host, { fov = 35, maxDpr = 2, bloom = null, clear = 0x000000,
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 200);
   host.appendChild(canvas);
 
-  // свечение ярких огней — только на компьютерах
-  let composer = null;
-  if (bloom && !MOBILE) {
-    renderer.setClearColor(clear, 1);
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-    composer = new EffectComposer(renderer, rt);
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), bloom.strength, bloom.radius, bloom.threshold));
-    composer.addPass(new OutputPass());
-  }
-
   // курсор отслеживаем по всему окну: на первом экране сцена лежит под текстом
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   window.addEventListener('pointermove', (e) => {
@@ -65,7 +49,6 @@ function makeStage(host, { fov = 35, maxDpr = 2, bloom = null, clear = 0x000000,
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
     camera.aspect = w / h;
     if (onResize) onResize(w, h); else camera.updateProjectionMatrix();
     start(); // смена размера стирает холст — рисуем новый кадр
@@ -102,7 +85,7 @@ function makeStage(host, { fov = 35, maxDpr = 2, bloom = null, clear = 0x000000,
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     pointer.y += (pointer.ty - pointer.y) * 0.05;
     if (tick) tick(elapsed, dt, pointer);
-    if (composer) composer.render(dt); else renderer.render(scene, camera);
+    renderer.render(scene, camera);
     if (!verified) verify();
     if (failed) return;
     if ((visible && !REDUCED) || (!verified && tries < 40)) raf = requestAnimationFrame(loop);
@@ -182,7 +165,6 @@ function textures() {
     g.fillStyle = '#e10600'; g.fillRect(40, 300, 260, 8);
     [120, 210, 300, 430, 520].forEach((x, i) => { g.fillStyle = i % 2 ? '#fff' : '#e10600'; g.save(); g.translate(x, 268); g.rotate(Math.PI / 4); g.fillRect(-7, -7, 14, 14); g.restore(); });
   }, false, TS);
-  TEX.logo = new THREE.TextureLoader().load(LOGO_URL); TEX.logo.colorSpace = THREE.SRGBColorSpace; TEX.logo.anisotropy = 8;
   TEX.kerb = canvasTex(128, 16, (g, w, h) => { g.fillStyle = '#e10600'; g.fillRect(0, 0, 64, h); g.fillStyle = '#f2f2f4'; g.fillRect(64, 0, 64, h); }, true);
   TEX.kerbV = canvasTex(16, 128, (g, w, h) => { g.fillStyle = '#d40500'; g.fillRect(0, 0, w, 64); g.fillStyle = '#cfcfd4'; g.fillRect(0, 64, w, 64); }, true);
   TEX.road = canvasTex(128, 256, (g, w, h) => {
@@ -193,8 +175,6 @@ function textures() {
   }, true);
   TEX.glow = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff1a0a'; g.fillRect(4, 0, 4, h); g.fillRect(w - 8, 0, 4, h); g.fillStyle = '#555'; g.fillRect(w / 2 - 3, 0, 6, h * 0.45); }, true);
   TEX.glow.colorSpace = THREE.SRGBColorSpace;
-  TEX.check = canvasTex(64, 16, (g) => { for (let x = 0; x < 8; x++) for (let y = 0; y < 2; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#f4f4f6'; g.fillRect(x * 8, y * 8, 8, 8); } }, true);
-  TEX.check.magFilter = THREE.NearestFilter;
   return TEX;
 }
 function glowSprite(size, color = 'rgba(225,6,0,1)', opacity = 0.5) {
@@ -212,14 +192,6 @@ function workPanel(tex, w, h, depth = 0.08, glow = 0.55) {
   edge.position.y = -(h + 0.1) / 2; g.add(edge);
   g.userData.face = m;
   return g;
-}
-function dust(count, spread, size = 0.04, color = 0xff3322) {
-  const geo = new THREE.BufferGeometry(), pos = new Float32Array(count * 3), spd = new Float32Array(count);
-  for (let i = 0; i < count; i++) { pos[i * 3] = (Math.random() - 0.5) * spread; pos[i * 3 + 1] = Math.random() * spread * 0.4; pos[i * 3 + 2] = (Math.random() - 0.5) * spread; spd[i] = 0.1 + Math.random() * 0.3; }
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const p = new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
-  p.userData.update = (dt) => { for (let i = 0; i < count; i++) { pos[i * 3 + 1] += spd[i] * dt; if (pos[i * 3 + 1] > spread * 0.4) pos[i * 3 + 1] = 0; } geo.attributes.position.needsUpdate = true; };
-  return p;
 }
 /* Лента вдоль кривой: ширина w, смещение от оси off, v-координата — по длине */
 function ribbon(curve, w, off, mat, { segs = 600, y = 0, vScale = 1 } = {}) {
@@ -239,126 +211,6 @@ function ribbon(curve, w, off, mat, { segs = 600, y = 0, vScale = 1 } = {}) {
   return new THREE.Mesh(g, mat);
 }
 
-/* ====================================================== ТРАССА */
-function trackScene(host) {
-  const st = makeStage(host, { fov: 34, maxDpr: 1.75, bloom: { strength: 0.7, radius: 0.25, threshold: 1.45 }, clear: 0x030304 });
-  if (!st) return;
-  const { scene, camera } = st;
-  const T = textures();
-  scene.fog = new THREE.Fog(0x030304, 20, 48);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x220000, 0.25));
-  const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(6, 10, 6); scene.add(key);
-  const redL = new THREE.PointLight(RED, 90, 26); redL.position.set(-4, 3, 2); scene.add(redL);
-
-  const pts = [[-6.5, 0], [-5.6, -3.4], [-2.2, -4.6], [1.4, -3.4], [4.4, -4.6], [7.2, -2.4], [7, 1.6], [3.8, 2.8], [1, 1.4], [-2, 3.8], [-5.4, 3.2]]
-    .map(([x, z], i) => new THREE.Vector3(x, Math.sin(i * 1.7) * 0.25, z));
-  const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5);
-
-  const roadMat = new THREE.MeshStandardMaterial({ map: T.road, roughness: 0.9, metalness: 0, envMapIntensity: 0.12, emissive: 0xffffff, emissiveMap: T.glow, emissiveIntensity: MOBILE ? 1.1 : 3.2 });
-  const road = ribbon(curve, 1.15, 0, roadMat, { vScale: 0.6 }); scene.add(road);
-  const kerbMat = new THREE.MeshStandardMaterial({ map: T.kerbV, roughness: 0.8, envMapIntensity: 0.15, emissive: 0xffffff, emissiveMap: T.kerbV, emissiveIntensity: 0.05 });
-  scene.add(ribbon(curve, 0.16, -0.66, kerbMat, { y: 0.012, vScale: 2.2 }));
-  scene.add(ribbon(curve, 0.16, 0.66, kerbMat, { y: 0.012, vScale: 2.2 }));
-
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: 0x07070a, roughness: 0.9 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.45; scene.add(ground);
-  const grid = new THREE.GridHelper(60, 60, 0x3a0000, 0x1a0000); grid.position.y = -0.44; scene.add(grid);
-
-  // стартовая арка с логотипом
-  const gantry = new THREE.Group();
-  const p0 = curve.getPointAt(0.33), t0 = curve.getTangentAt(0.33);
-  gantry.position.copy(p0); gantry.lookAt(p0.clone().add(t0));
-  [-1, 1].forEach((s) => { const pil = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.7, 0.16), blackMetal()); pil.position.set(s * 1.05, 0.85, 0); gantry.add(pil); });
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.18), blackMetal()); beam.position.y = 1.75; gantry.add(beam);
-  const chk = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.14), new THREE.MeshBasicMaterial({ map: T.check, side: THREE.DoubleSide })); T.check.repeat.set(6, 1);
-  chk.position.set(0, 1.46, 0.1); gantry.add(chk);
-  const logoBoard = workPanel(T.logo, 0.9, 0.9, 0.08, 0.7); logoBoard.position.set(0, 2.5, 0); gantry.add(logoBoard);
-  const beamLight = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 0.2), new THREE.MeshBasicMaterial({ color: 0xff2a1a })); beamLight.position.set(0, 2.02, 0); gantry.add(beamLight);
-  scene.add(gantry);
-
-  // рекламные щиты с работами вдоль трассы
-  const boards = [[T.banner, 1.5, 1.5, 0.16, 1], [T.card, 1.2, 1.6, 0.5, -1], [T.video, 2.1, 1.18, 0.72, 1]];
-  const center = new THREE.Vector3(0.6, 0, -0.6);
-  const CAM_A = 1.3, CAM_R = 14;
-  const camMean = new THREE.Vector3(center.x + Math.sin(CAM_A) * CAM_R, 0, center.z + Math.cos(CAM_A) * CAM_R);
-  boards.forEach(([tex, w, h, u, side]) => {
-    const p = curve.getPointAt(u), t = curve.getTangentAt(u);
-    const s = new THREE.Vector3().crossVectors(t, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(side * 1.6);
-    const b = new THREE.Group(), panel = workPanel(tex, w, h); panel.position.y = 0.9 + h / 2; b.add(panel);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.9 + 0.05, 12), blackMetal()); pole.position.y = 0.45; b.add(pole);
-    b.position.copy(p).add(s);
-    b.lookAt(camMean.x, b.position.y, camMean.z); // щит смотрит лицом в сторону камеры
-    scene.add(b);
-  });
-
-  // световые следы машин
-  const trails = [];
-  const N = 46;
-  for (let k = 0; k < 8; k++) {
-    const head = k % 2 === 0;
-    const geo = new THREE.BufferGeometry();
-    const pos = new Float32Array((N + 1) * 2 * 3), col = new Float32Array((N + 1) * 2 * 3), idx = [];
-    for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
-    const c = new THREE.Color(head ? 0xffffff : 0xff1a0a).multiplyScalar(MOBILE ? 1 : 2.6);
-    for (let i = 0; i <= N; i++) { const f = Math.pow(1 - i / N, 1.6); for (let j = 0; j < 2; j++) { col.set([c.r * f, c.g * f, c.b * f], (i * 2 + j) * 3); } }
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    mesh.frustumCulled = false; scene.add(mesh);
-    const spark = glowSprite(0.55, head ? 'rgba(255,255,255,1)' : 'rgba(255,40,20,1)', 0.9); scene.add(spark);
-    trails.push({ mesh, pos, spark, s: k / 8, v: 0.045 + (k % 3) * 0.012, lane: (k % 2 ? 0.27 : -0.27), len: 0.085 });
-  }
-  const up = new THREE.Vector3(0, 1, 0), tmpP = new THREE.Vector3(), tmpT = new THREE.Vector3(), side = new THREE.Vector3();
-  function updateTrail(tr) {
-    for (let i = 0; i <= N; i++) {
-      let u = tr.s - (i / N) * tr.len; u -= Math.floor(u);
-      curve.getPointAt(u, tmpP); curve.getTangentAt(u, tmpT);
-      side.crossVectors(tmpT, up).normalize();
-      const w = 0.05 * (1 - i / N) + 0.008;
-      const cx = tmpP.x + side.x * tr.lane, cz = tmpP.z + side.z * tr.lane, cy = tmpP.y + 0.06;
-      tr.pos.set([cx - side.x * w, cy, cz - side.z * w, cx + side.x * w, cy, cz + side.z * w], i * 6);
-      if (i === 0) tr.spark.position.set(cx, cy + 0.03, cz);
-    }
-    tr.mesh.geometry.attributes.position.needsUpdate = true;
-  }
-  // фонари вдоль трассы
-  const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff3e6).multiplyScalar(MOBILE ? 1 : 4) });
-  const lampGlow = [];
-  [0.06, 0.27, 0.41, 0.6, 0.86, 0.95].forEach((u, i) => {
-    const p = curve.getPointAt(u), t = curve.getTangentAt(u);
-    const sd = new THREE.Vector3().crossVectors(t, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(i % 2 ? 1.05 : -1.05);
-    const lamp = new THREE.Group(); lamp.position.copy(p).add(sd);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 1.35, 8), blackMetal()); pole.position.y = 0.67; lamp.add(pole);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.04), blackMetal()); arm.position.set(0, 1.33, 0); lamp.add(arm);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.1), lampMat); head.position.set(0, 1.3, 0); lamp.add(head);
-    lamp.lookAt(p.x, lamp.position.y, p.z); arm.position.z = 0; arm.rotation.y = Math.PI / 2; head.position.z = 0.15; arm.position.z = 0.08;
-    const gl = glowSprite(0.9, 'rgba(255,236,214,1)', 0.55); gl.position.set(0, 1.28, 0.15); lamp.add(gl); lampGlow.push(gl);
-    scene.add(lamp);
-  });
-  const specks = dust(160, 22, 0.05); scene.add(specks);
-  const tmpW = new THREE.Vector3();
-
-  let off = { x: 0, y: 0 };
-  st.onResize = (w, h) => {
-    const portrait = w / h < 1.05;
-    camera.fov = portrait ? 48 : 34;
-    off = portrait ? { x: 0, y: h * 0.2 } : { x: -w * 0.19, y: h * 0.04 };
-    camera.setViewOffset(w, h, off.x, off.y, w, h);
-    camera.updateProjectionMatrix();
-  };
-  st.onTick = (t, dt, p) => {
-    const a = CAM_A + Math.sin(t * 0.08) * 0.3 + p.x * 0.22;
-    camera.position.set(center.x + Math.sin(a) * CAM_R, 6.6 - p.y * 1.1, center.z + Math.cos(a) * CAM_R);
-    camera.lookAt(center.x, -0.2, center.z);
-    trails.forEach((tr) => { tr.s = (tr.s + tr.v * dt) % 1; updateTrail(tr); });
-    beamLight.material.color.setRGB(2.6 + Math.sin(t * 6) * 0.5, 0.12, 0.05);
-    logoBoard.getWorldPosition(tmpW); logoBoard.lookAt(camera.position.x, tmpW.y, camera.position.z);
-    redL.intensity = 80 + Math.sin(t * 2) * 15;
-    lampGlow.forEach((g, i) => { g.material.opacity = 0.5 + Math.sin(t * 3 + i * 2) * 0.05; });
-    specks.userData.update(dt);
-  };
-  st.settle(3);
-}
-
 /* ====================================================== ПОДИУМ */
 function showroomScene(host) {
   const st = makeStage(host, { fov: 32 });
@@ -374,8 +226,6 @@ function showroomScene(host) {
   const podium = new THREE.Group(); scene.add(podium);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.85, 0.32, 96), darkSurface()); base.position.y = 0.16; podium.add(base);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.035, 12, 160), new THREE.MeshBasicMaterial({ color: 0xff2a1a })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.33; podium.add(ring);
-  const kerb = new THREE.Mesh(new THREE.CylinderGeometry(2.86, 2.86, 0.1, 96, 1, true), new THREE.MeshStandardMaterial({ map: T.kerb, roughness: 0.8, envMapIntensity: 0.2, emissive: 0xffffff, emissiveMap: T.kerb, emissiveIntensity: 0.15, side: THREE.DoubleSide }));
-  T.kerb.repeat.set(24, 1); kerb.position.y = 0.06; kerb.visible = false;
 
   const turn = new THREE.Group(); turn.position.y = 0.33; podium.add(turn);
   const specs = [[T.banner, 1.55, 1.55], [T.card, 1.25, 1.67], [T.video, 2.05, 1.15]];
@@ -594,7 +444,7 @@ function wordScene(host) {
 }
 
 /* ====================================================== запуск */
-const SCENES = { track: trackScene, showroom: showroomScene, crash: crashScene, word: wordScene };
+const SCENES = { showroom: showroomScene, crash: crashScene, word: wordScene };
 function fontsReady() {
   if (!document.fonts || !document.fonts.load) return Promise.resolve();
   const wait = Promise.all([document.fonts.load(`800 40px ${FD}`), document.fonts.load(`900 40px ${FD}`), document.fonts.load(`700 28px ${FB}`)]).catch(() => { });
