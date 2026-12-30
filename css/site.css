@@ -506,7 +506,6 @@ figure { margin: 0; }
 }
 /* переход между страницами: кадры перетекают, логотип едет на своё место */
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
   .header .brand { view-transition-name: brand; }
   ::view-transition-old(root) { animation-duration: .22s; }
   ::view-transition-new(root) { animation-duration: .34s; }

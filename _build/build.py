@@ -146,11 +146,15 @@ ORG = {"@context": "https://schema.org", "@type": "ProfessionalService", **ORG_I
 
 def url_of(path): return SITE + "/" + ("" if path == "index.html" else path)
 
+# Разрешение на плавный переход между страницами стоит прямо в странице: пока грузится site.css, браузер успел бы его отменить
+VT = "@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }"
+
 def csp(inline_scripts=()):
     """Политика безопасности контента: скрипты, шрифты и картинки — только с самого сайта.
     Встроенные исполняемые скрипты разрешены только по хэшу (sha256)."""
-    hashes = "".join(f" 'sha256-{base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()}'" for x in inline_scripts)
-    return ("default-src 'self'; script-src 'self'" + hashes + "; style-src 'self'; img-src 'self' data:; "
+    sha = lambda x: f" 'sha256-{base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()}'"
+    hashes = "".join(map(sha, inline_scripts))
+    return ("default-src 'self'; script-src 'self'" + hashes + "; style-src 'self'" + sha(VT) + "; img-src 'self' data:; "
             "font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; "
             "manifest-src 'self'; base-uri 'self'; form-action 'self'; "
             "require-trusted-types-for 'script'; trusted-types ww; upgrade-insecure-requests")
@@ -196,6 +200,7 @@ def head(title, desc, path, *, body="", scene="", robots="index, follow", ld=(),
 <meta name="twitter:image" content="{SITE}/img/og-image.jpg">
 <link rel="preload" href="fonts/oranienbaum-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>{VT}</style>
 <link rel="stylesheet" href="{asset("css/site.css")}">
 {scripts}
 {chr(10).join(ld_script(x) for x in lds)}
