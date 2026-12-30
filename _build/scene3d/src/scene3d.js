@@ -11,11 +11,11 @@ import WORD from './word-glyphs.json';
 const RED = 0xe10600;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MOBILE = window.matchMedia('(max-width: 900px)').matches;
-const FD = '"Unbounded", "Arial Black", Arial, sans-serif';
+const FD = '"Sofia Sans Extra Condensed", "Arial Narrow", Arial, sans-serif';
 const FB = '"Manrope", "Segoe UI", Arial, sans-serif';
 
 /* ====================================================== сцена-обвязка */
-function makeStage(host, { fov = 35, maxDpr = 2, shadows = false } = {}) {
+function makeStage(host, { fov = 35, maxDpr = 2, shadows = false, env = true } = {}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   let renderer;
@@ -30,8 +30,11 @@ function makeStage(host, { fov = 35, maxDpr = 2, shadows = false } = {}) {
   if (shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; }
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  if (env) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 200);
   host.appendChild(canvas);
 
@@ -42,6 +45,7 @@ function makeStage(host, { fov = 35, maxDpr = 2, shadows = false } = {}) {
     if (e.clientY < r.top || e.clientY > r.bottom) return;
     pointer.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
     pointer.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    if (visible) start(); // сцена могла «уснуть» — см. st.idle
   }, { passive: true });
 
   let onResize = null;
@@ -62,11 +66,16 @@ function makeStage(host, { fov = 35, maxDpr = 2, shadows = false } = {}) {
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
     if (w < 8 || h < 8) return;
     tries++;
-    const px = new Uint8Array(w * h * 4);
-    try { gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); } catch (e) { return giveUp(); }
+    // шесть строк пикселей вместо всего кадра: полный кадр — это десятки мегабайт и рывок на старте
+    const row = new Uint8Array(w * 4);
     let lit = 0;
-    for (let i = 3; i < px.length; i += 28) if (px[i] > 8 && px[i - 3] + px[i - 2] + px[i - 1] > 45) lit++;
-    if (lit > (w * h) / 7 * 0.02) { verified = true; host.classList.add('is-3d'); return; }
+    try {
+      for (let k = 1; k <= 6; k++) {
+        gl.readPixels(0, Math.floor((h * k) / 7), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+        for (let i = 3; i < row.length; i += 16) if (row[i] > 8 && row[i - 3] + row[i - 2] + row[i - 1] > 45) lit++;
+      }
+    } catch (e) { return giveUp(); }
+    if (lit > (w * 6) / 4 * 0.02) { verified = true; host.classList.add('is-3d'); return; }
     if (tries >= 40) giveUp();
   }
   function giveUp() {
@@ -77,7 +86,7 @@ function makeStage(host, { fov = 35, maxDpr = 2, shadows = false } = {}) {
   }
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); giveUp(); });
 
-  let visible = true, raf = 0, tick = null, last = performance.now(), elapsed = 0;
+  let visible = true, raf = 0, tick = null, idle = null, last = performance.now(), elapsed = 0;
   function loop(now) {
     raf = 0;
     if (failed) return;
@@ -88,7 +97,7 @@ function makeStage(host, { fov = 35, maxDpr = 2, shadows = false } = {}) {
     renderer.render(scene, camera);
     if (!verified) verify();
     if (failed) return;
-    if ((visible && !REDUCED) || (!verified && tries < 40)) raf = requestAnimationFrame(loop);
+    if ((visible && !REDUCED && !(idle && idle(elapsed, pointer))) || (!verified && tries < 40)) raf = requestAnimationFrame(loop);
   }
   function start() { if (!raf && !failed) { last = performance.now(); raf = requestAnimationFrame(loop); } }
   new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible) start(); }).observe(host);
@@ -97,7 +106,9 @@ function makeStage(host, { fov = 35, maxDpr = 2, shadows = false } = {}) {
   resize(); start();
   return {
     scene, camera, renderer, host, canvas,
-    set onTick(fn) { tick = fn; }, set onResize(fn) { onResize = fn; resize(); },
+    set onTick(fn) { tick = fn; },
+    set idle(fn) { idle = fn; }, // idle() → true: кадр не меняется, рисовать нечего
+    set onResize(fn) { onResize = fn; resize(); },
     kick() { start(); },
     settle(sec) { if (REDUCED && tick) { tick(sec, sec, pointer); start(); } },
   };
@@ -130,11 +141,11 @@ function textures() {
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 6;
     for (let i = 0; i < 14; i++) { g.beginPath(); g.moveTo(-40 + i * 50, h); g.lineTo(200 + i * 50, 0); g.stroke(); }
-    g.fillStyle = '#fff'; g.font = `800 40px ${FD}`; g.fillText('СКИДКА', 40, 96);
-    g.save(); g.transform(1, 0, -0.14, 1, 20, 0); g.fillStyle = chromeFill(g, 140, 300); g.font = `900 150px ${FD}`; g.fillText('-30%', 26, 290); g.restore();
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `700 28px ${FB}`; g.fillText('на всю коллекцию', 42, 346);
+    g.fillStyle = '#fff'; g.font = `800 92px ${FD}`; g.fillText('СКИДКА', 38, 112);
+    g.save(); g.transform(1, 0, -0.14, 1, 20, 0); g.fillStyle = chromeFill(g, 130, 310); g.font = `900 236px ${FD}`; g.fillText('−30%', 26, 306); g.restore();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `700 28px ${FB}`; g.fillText('на всю коллекцию', 40, 358);
     g.fillStyle = '#fff'; para(g, 40, 386, 250, 70, 16); g.fill();
-    g.fillStyle = '#e10600'; g.font = `800 30px ${FD}`; g.fillText('КУПИТЬ', 82, 433);
+    g.fillStyle = '#e10600'; g.font = `800 50px ${FD}`; g.fillText('КУПИТЬ', 104, 438);
     for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fff' : '#e10600'; g.fillRect(i * 32, h - 16, 32, 16); }
   }, false, TS);
   TEX.card = canvasTex(384, 512, (g, w, h) => {
@@ -147,25 +158,24 @@ function textures() {
     g.fillStyle = chromeFill(g, 112, 152); rr(g, bx + 22, 112, 40, 42, 6); g.fill();
     g.fillStyle = bg2; rr(g, bx, 150, 84, 178, 22); g.fill();
     g.fillStyle = '#fff'; rr(g, bx + 14, 206, 56, 64, 6); g.fill();
-    g.fillStyle = '#e10600'; g.font = `900 26px ${FD}`; g.textAlign = 'center'; g.fillText('W', bx + 42, 248); g.textAlign = 'left';
-    g.fillStyle = '#e10600'; para(g, 20, 24, 96, 38, 10); g.fill(); g.fillStyle = '#fff'; g.font = `800 18px ${FD}`; g.fillText('ХИТ', 44, 50);
+    g.fillStyle = '#e10600'; g.font = `900 52px ${FD}`; g.textAlign = 'center'; g.fillText('W', bx + 42, 256); g.textAlign = 'left';
+    g.fillStyle = '#e10600'; para(g, 20, 24, 96, 38, 10); g.fill(); g.fillStyle = '#fff'; g.font = `800 32px ${FD}`; g.fillText('ХИТ', 50, 54);
     [176, 232, 288].forEach((y) => { g.fillStyle = '#e10600'; para(g, 268, y - 14, 28, 28, 6); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(275, y); g.lineTo(281, y + 6); g.lineTo(291, y - 6); g.stroke(); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(304, y - 5, 56, 10); });
-    g.fillStyle = '#fff'; g.font = `800 28px ${FD}`; g.fillText('НАЗВАНИЕ', 20, 392);
+    g.fillStyle = '#fff'; g.font = `800 48px ${FD}`; g.fillText('НАЗВАНИЕ', 20, 396);
     g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(20, 410, 230, 10);
     g.fillStyle = '#e10600'; para(g, 20, 438, 190, 50, 14); g.fill();
-    g.fillStyle = '#fff'; g.font = `800 26px ${FD}`; g.fillText('1 990 ₽', 44, 473);
+    g.fillStyle = '#fff'; g.font = `800 46px ${FD}`; g.fillText('1 990 ₽', 52, 479);
   }, false, TS);
   TEX.video = canvasTex(640, 360, (g, w, h) => {
     g.fillStyle = '#060607'; g.fillRect(0, 0, w, h);
     const rg = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 330); rg.addColorStop(0, 'rgba(225,6,0,.5)'); rg.addColorStop(1, 'rgba(225,6,0,0)');
     g.fillStyle = rg; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(0, 40 + i * 30); g.lineTo(w, 20 + i * 30); g.stroke(); }
-    g.save(); g.transform(1, 0, -0.14, 1, 24, 0); g.fillStyle = chromeFill(g, 90, 170); g.font = `900 78px ${FD}`; g.textAlign = 'center'; g.fillText('MOTION', w / 2, 168); g.restore();
+    g.save(); g.transform(1, 0, -0.14, 1, 24, 0); g.fillStyle = chromeFill(g, 90, 170); g.font = `900 150px ${FD}`; g.textAlign = 'center'; g.fillText('MOTION', w / 2, 190); g.restore();
     g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(40, 300, w - 80, 8);
     g.fillStyle = '#e10600'; g.fillRect(40, 300, 260, 8);
     [120, 210, 300, 430, 520].forEach((x, i) => { g.fillStyle = i % 2 ? '#fff' : '#e10600'; g.save(); g.translate(x, 268); g.rotate(Math.PI / 4); g.fillRect(-7, -7, 14, 14); g.restore(); });
   }, false, TS);
-  TEX.kerb = canvasTex(128, 16, (g, w, h) => { g.fillStyle = '#e10600'; g.fillRect(0, 0, 64, h); g.fillStyle = '#f2f2f4'; g.fillRect(64, 0, 64, h); }, true);
   TEX.kerbV = canvasTex(16, 128, (g, w, h) => { g.fillStyle = '#d40500'; g.fillRect(0, 0, w, 64); g.fillStyle = '#cfcfd4'; g.fillRect(0, 64, w, 64); }, true);
   TEX.road = canvasTex(128, 256, (g, w, h) => {
     g.fillStyle = '#18181c'; g.fillRect(0, 0, w, h);
@@ -185,7 +195,7 @@ function glowSprite(size, color = 'rgba(225,6,0,1)', opacity = 0.5) {
 function workPanel(tex, w, h, depth = 0.08, glow = 0.55) {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(new RoundedBoxGeometry(w + 0.1, h + 0.1, depth, 4, 0.035), blackMetal()));
-  const m = new THREE.MeshPhysicalMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.25 });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.2, toneMapped: false });
   const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); f.position.z = depth / 2 + 0.002; g.add(f);
   const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); b.rotation.y = Math.PI; b.position.z = -depth / 2 - 0.002; g.add(b);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.03, depth + 0.02), new THREE.MeshBasicMaterial({ color: RED }));
@@ -219,7 +229,7 @@ function showroomScene(host) {
   const T = textures();
   camera.position.set(0, 2.4, 8.6); camera.lookAt(0, 1.15, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x200000, 0.35));
-  const spot = new THREE.SpotLight(0xffffff, 70, 20, 0.5, 0.6); spot.position.set(0, 7, 4); spot.target.position.set(0, 1, 0); scene.add(spot, spot.target);
+  const spot = new THREE.SpotLight(0xffffff, 44, 20, 0.5, 0.6); spot.position.set(0, 7, 4); spot.target.position.set(0, 1, 0); scene.add(spot, spot.target);
   const redL = new THREE.PointLight(RED, 60, 14); redL.position.set(-3, 1, 2); scene.add(redL);
   const floorGlow = glowSprite(7, 'rgba(225,6,0,1)', 0.45); floorGlow.position.set(0, 0.2, -0.5); scene.add(floorGlow);
 
@@ -236,15 +246,14 @@ function showroomScene(host) {
     turn.add(pnl); panels.push(pnl);
   });
 
-
-  let target = 0, current = 0, idx = 0, lastUser = -99, time = 0, drag = null;
+  let target = 0, current = 0, idx = 0, auto = !REDUCED, drag = null;
   let push = 0;
   const snap = (i) => { push = 1; idx = ((i % 3) + 3) % 3; const step = -Math.PI * 2 / 3; const k = Math.round((current - idx * step) / (Math.PI * 2)); target = idx * step + k * Math.PI * 2; st.kick(); };
-  document.addEventListener('ww:format', (e) => { lastUser = time; snap(e.detail.index); });
-  host.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, c: current }; host.setPointerCapture(e.pointerId); lastUser = time; });
+  document.addEventListener('ww:format', (e) => { auto = false; snap(e.detail.index); });
+  host.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, c: current }; host.setPointerCapture(e.pointerId); auto = false; });
   host.addEventListener('pointermove', (e) => { if (!drag) return; current = target = drag.c + (e.clientX - drag.x) * 0.01; st.kick(); });
   const release = () => {
-    if (!drag) return; drag = null; lastUser = time;
+    if (!drag) return; drag = null;
     const step = -Math.PI * 2 / 3; const i = Math.round(current / step);
     snap(i); document.dispatchEvent(new CustomEvent('ww:format-scene', { detail: { index: idx } }));
   };
@@ -253,8 +262,7 @@ function showroomScene(host) {
 
   let autoAt = 5;
   st.onTick = (t, dt, p) => {
-    time = t;
-    if (!drag && !REDUCED && t - lastUser > 9 && t > autoAt) {
+    if (auto && t > autoAt) {
       autoAt = t + 5; snap(idx + 1);
       document.dispatchEvent(new CustomEvent('ww:format-scene', { detail: { index: idx } }));
     }
@@ -265,7 +273,7 @@ function showroomScene(host) {
     camera.position.y = 2.4 - p.y * 0.3;
     camera.position.z = 8.6 - Math.sin(Math.min(push, 1) * Math.PI) * 0.45;
     spot.position.x = Math.sin(t * 0.5) * 2.2;
-    panels.forEach((pn, i) => { const f = pn.userData.face; f.emissiveIntensity += ((i === idx ? 0.85 : 0.3) - f.emissiveIntensity) * Math.min(1, dt * 4); });
+    panels.forEach((pn, i) => { const f = pn.userData.face; f.emissiveIntensity += ((i === idx ? 0.42 : 0.16) - f.emissiveIntensity) * Math.min(1, dt * 4); });
     camera.lookAt(0, 1.15, 0);
     ring.material.color.setHSL(0, 1, 0.48 + Math.sin(t * 3) * 0.06);
   };
@@ -356,7 +364,7 @@ function glyphGeometry(d, depth) {
   const data = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`);
   const shapes = [];
   data.paths.forEach((p) => p.toShapes().forEach((sh) => shapes.push(sh)));
-  const g = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: 1.6, bevelSize: 1.1, bevelSegments: 3, curveSegments: 7 });
+  const g = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.35, bevelSegments: 2, curveSegments: 7 });
   g.computeBoundingBox();
   const c = new THREE.Vector3(); g.boundingBox.getCenter(c);
   g.translate(-c.x, -c.y, -depth); // лицевая сторона — в плоскости z = 0, тело уходит «в стену»
@@ -373,11 +381,10 @@ function fadeMaterial(mat, u) {
 function wordScene(host) {
   const poster = host.closest('.poster'), words = poster && poster.querySelector('.poster__words');
   if (!words) return;
-  const st = makeStage(host, { fov: 22, maxDpr: 2, shadows: !MOBILE });
+  const st = makeStage(host, { fov: 22, maxDpr: 2, shadows: !MOBILE, env: false });
   if (!st) return;
   const { scene, camera, renderer } = st;
   renderer.toneMapping = THREE.NoToneMapping;
-  scene.environment = null;
 
   scene.add(new THREE.AmbientLight(0xffffff, 1.7));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -390,33 +397,32 @@ function wordScene(host) {
   const root = new THREE.Group(); scene.add(root);
   const lines = [0, 1].map((li) => {
     const grp = new THREE.Group(); root.add(grp);
-    const meshes = WORD.glyphs.map((d, i) => {
+    WORD.glyphs.forEach((d) => {
       const { g, c } = glyphGeometry(d, DEPTH);
-      const front = new THREE.MeshStandardMaterial({ color: li ? 0xffc6be : 0xffd6cf, roughness: 0.55, metalness: 0, transparent: true, opacity: 0 });
-      const side = new THREE.MeshStandardMaterial({ color: 0x8c0c07, roughness: 0.7, metalness: 0, transparent: true, opacity: 0 });
+      const front = new THREE.MeshStandardMaterial({ color: li ? 0xffc6be : 0xffd6cf, roughness: 0.55, metalness: 0, transparent: li === 1 });
+      const side = new THREE.MeshStandardMaterial({ color: 0x8c0c07, roughness: 0.7, metalness: 0, transparent: li === 1 });
       if (li) { fadeMaterial(front, fade); fadeMaterial(side, fade); }
       const m = new THREE.Mesh(g, [front, side]);
       m.position.set(c.x, c.y, 0);
       m.castShadow = li === 0 && !MOBILE;
-      m.userData = { home: c.clone(), delay: 0.15 + i * 0.065 + li * 0.18, base: 1 };
-      grp.add(m); return m;
+      grp.add(m);
     });
-    return { grp, meshes };
+    return grp;
   });
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ color: 0x3d0302, opacity: 0.4 }));
   wall.receiveShadow = true; scene.add(wall);
 
-  let W = 1, H = 1;
+  let W = 1, H = 1, SZ = 1, grown = REDUCED ? 1 : 0.02;
   function layout() {
     W = host.clientWidth; H = host.clientHeight;
     const k = words.offsetWidth / 1000, top = words.offsetTop, left = words.offsetLeft;
-    const sx = (985 * k) / WORD.advance, sy = (172 * k) / WORD.size, sz = sy;
+    const sx = (985 * k) / WORD.advance, sy = (172 * k) / WORD.size, sz = sy; SZ = sz;
     const x0 = left + 7.5 * k - W / 2;
     const base1 = top + 150 * k, base2 = top + (168 + 142 * 2.05) * k;
-    lines[0].grp.position.set(x0, H / 2 - base1, 0); lines[0].grp.scale.set(sx, -sy, sz);
-    lines[1].grp.position.set(x0, H / 2 - base2, 0); lines[1].grp.scale.set(sx, -sy * 2.05, sz);
+    lines[0].position.set(x0, H / 2 - base1, 0); lines[0].scale.set(sx, -sy, sz * grown);
+    lines[1].position.set(x0, H / 2 - base2, 0); lines[1].scale.set(sx, -sy * 2.05, sz * grown);
     const capTop = H / 2 - (base2 - WORD.capHeight * sy * 2.05), baseY = H / 2 - base2;
-    fade.top.value = capTop; fade.zero.value = capTop - 0.85 * (capTop - baseY);
+    fade.top.value = capTop; fade.zero.value = capTop - 0.68 * (capTop - baseY);
     const d = DEPTH * sz;
     wall.position.set(0, 0, -d - 2); wall.scale.set(W * 1.6, H * 1.6, 1);
     sun.position.set(-W * 0.22, H * 0.55, 900); sun.target.position.set(0, 0, -d);
@@ -429,17 +435,16 @@ function wordScene(host) {
     camera.updateProjectionMatrix();
     layout();
   };
-  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  const GROW = 1.4; // секунды, за которые слово набирает толщину
   st.onTick = (t, dt, p) => {
-    lines.forEach((ln) => ln.meshes.forEach((m) => {
-      const u = m.userData, e = ease(Math.min(Math.max((t - u.delay) / 1.1, 0), 1));
-      m.position.z = (1 - e) * -260;
-      m.rotation.x = (1 - e) * 0.9;
-      const [f, s2] = m.material; f.opacity = s2.opacity = e * u.base;
-    }));
-    root.rotation.y = p.x * 0.11 + Math.sin(t * 0.25) * 0.02;
+    if (grown < 1) {
+      grown = Math.max(0.02, 1 - Math.pow(1 - Math.min(t / GROW, 1), 3));
+      lines.forEach((l) => { l.scale.z = SZ * grown; });
+    }
+    root.rotation.y = p.x * 0.11;
     root.rotation.x = p.y * 0.06;
   };
+  st.idle = (t, p) => t > GROW && Math.abs(p.tx - p.x) < 0.002 && Math.abs(p.ty - p.y) < 0.002;
   st.settle(5);
 }
 
@@ -450,12 +455,16 @@ function fontsReady() {
   const wait = Promise.all([document.fonts.load(`800 40px ${FD}`), document.fonts.load(`900 40px ${FD}`), document.fonts.load(`700 28px ${FB}`)]).catch(() => { });
   return Promise.race([wait, new Promise((r) => setTimeout(r, 1500))]);
 }
-function init() {
-  fontsReady().then(() => {
-    document.querySelectorAll('[data-scene]').forEach((host) => {
-      const fn = SCENES[host.dataset.scene];
-      if (fn) { try { fn(host); } catch (e) { console.warn('3D scene failed', e); host.classList.remove('is-3d'); const c = host.querySelector('canvas'); if (c) c.remove(); } }
-    });
-  });
+function run(host) {
+  const fn = SCENES[host.dataset.scene];
+  if (!fn) return;
+  try { fn(host); } catch (e) {
+    console.warn('3D scene failed', e);
+    host.classList.remove('is-3d'); const c = host.querySelector('canvas'); if (c) c.remove();
+  }
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+fontsReady().then(() => {
+  // каждая сцена создаётся, когда до неё осталось меньше экрана
+  const io = new IntersectionObserver((en) => en.forEach((x) => { if (x.isIntersecting) { io.unobserve(x.target); run(x.target); } }), { rootMargin: '80% 0px' });
+  document.querySelectorAll('[data-scene]').forEach((host) => io.observe(host));
+});

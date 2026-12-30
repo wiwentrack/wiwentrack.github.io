@@ -1,27 +1,18 @@
-/* Снимает запасные картинки с 3D-сцен и превью для соцсетей.
-   Нужен Playwright с Chromium. Запуск из корня проекта: node _build/render.js */
+/* Снимает запасную картинку 3D-подиума (её видно, пока 3D не загрузилось или если его нет).
+   Нужны Playwright с Chromium и Pillow. Запуск из корня проекта: node _build/render.js */
 const { chromium } = require('playwright');
-const path = require('path');
-const ROOT = path.resolve(__dirname, '..');
-const url = (f) => 'file://' + path.join(ROOT, f);
+const { execFileSync } = require('child_process');
+const os = require('os'), path = require('path');
+const ROOT = path.resolve(__dirname, '..'), tmp = path.join(os.tmpdir(), 'showroom.png');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const hide = '.header,.fab,.totop{visibility:hidden!important}';
-  // 2) 3D-витрина
-  let p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-  await p.goto(url('index.html')); await p.addStyleTag({ content: hide });
-  await p.locator('#showroom').scrollIntoViewIfNeeded(); await p.waitForTimeout(3500);
-  await p.locator('.showroom__stage').screenshot({ path: path.join(ROOT, 'img/showroom-poster.png'), omitBackground: true });
-  // 3) фон превью — снимок первого экрана с объёмной надписью
-  p = await b.newPage({ viewport: { width: 1200, height: 630 } });
-  await p.goto(url('index.html'));
-  await p.addStyleTag({ content: '.header,.poster__top,.poster__in,.fab,.mbar,.totop{display:none!important}.poster{min-height:630px!important}.poster__emblem{top:70px!important;width:640px!important}' });
-  await p.waitForTimeout(7000);
-  await p.screenshot({ path: path.join(ROOT, '_build/og-bg.jpg'), type: 'jpeg', quality: 92 });
-  // 4) превью для соцсетей
-  p = await b.newPage({ viewport: { width: 1200, height: 630 } });
-  await p.goto(url('_build/og.html')); await p.waitForTimeout(800);
-  await p.screenshot({ path: path.join(ROOT, 'img/og-image.jpg'), type: 'jpeg', quality: 88 });
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.goto('file://' + path.join(ROOT, 'index.html'));
+  await p.locator('#showroom').scrollIntoViewIfNeeded();
+  await p.waitForSelector('.showroom__stage.is-3d'); await p.waitForTimeout(1500);
+  await p.addStyleTag({ content: '.header,.quick{visibility:hidden!important}' }).catch(() => {});
+  await p.locator('.showroom__stage').screenshot({ path: tmp });
   await b.close();
-  console.log('posters + og-image rendered');
+  execFileSync(process.env.PYTHON || 'python3', ['-c', 'import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert("RGB"); i.thumbnail((1200, 1200)); i.save(sys.argv[2], quality=80, method=6)', tmp, path.join(ROOT, 'img/showroom-poster.webp')]);
+  console.log('img/showroom-poster.webp готов');
 })();
