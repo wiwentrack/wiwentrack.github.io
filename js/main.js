@@ -51,11 +51,11 @@
   /* ---------- Меню ---------- */
   function menu() {
     var burger = $('.burger'), nav = $('#nav'), head = $('.header');
-    var set = function (open) { burger.setAttribute('aria-expanded', String(open)); head.classList.toggle('is-open', open); };
+    var set = function (open) { burger.setAttribute('aria-expanded', String(open)); head.classList.toggle('is-open', open); document.documentElement.classList.toggle('is-locked', open); $$('main, .footer, .mbar').forEach(function (el) { el.inert = open; }); };
     burger.addEventListener('click', function () { set(burger.getAttribute('aria-expanded') !== 'true'); });
     nav.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && head.classList.contains('is-open')) { set(false); burger.focus(); } });
-    document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.header')) set(false); });
+    window.matchMedia('(min-width: 861px)').addEventListener('change', function () { set(false); }); // телефон повернули — меню стало обычным рядом
   }
 
   /* ---------- Показ услуг на первом экране ----------
@@ -105,8 +105,9 @@
     });
     function follow() { // подсказка держится у своей метки, пока предмет крутят
       if (!open) return; var a = box.getBoundingClientRect(), r = open.getBoundingClientRect(), x = r.left + r.width / 2 - a.left, y = r.top + r.height / 2 - a.top, w = tip.offsetWidth, h = tip.offsetHeight, right = x + 34 + w < a.width - 16;
-      tip.style.setProperty('--x', Math.round(right ? x + 34 : Math.max(16, x - 34 - w)) + 'px'); tip.style.setProperty('--y', Math.round(Math.min(a.height - h - 120, Math.max(90, y - h / 2))) + 'px'); raf = requestAnimationFrame(follow);
+      tip.style.setProperty('--x', Math.round(right ? x + 34 : Math.max(16, x - 34 - w)) + 'px'); tip.style.setProperty('--y', Math.round(Math.min(a.height - h - (a.height < 500 ? 12 : 120), Math.max(a.height < 500 ? 60 : 90, y - h / 2))) + 'px'); raf = requestAnimationFrame(follow);
     }
+    $('.tip__x', tip).addEventListener('click', function () { var p = open; close(); if (p) p.focus({ preventScroll: true }); });
     box.addEventListener('ww:pin-off', function (e) { if (e.detail.pin === open) close(); });
     document.addEventListener('pointerdown', function (e) { if (open && !e.target.closest('.pin, [data-tip], [data-grab], [data-knob]')) close(); });
 
@@ -139,7 +140,7 @@
       $('input[name="source"]', modal).value = src || 'modal';
       if (topic) $('select[name="topic"]', modal).value = topic;
       lock(true);
-      $('input[name="name"]', modal).focus();
+      if (window.matchMedia('(pointer: coarse)').matches) $('.modal__box', modal).focus({ preventScroll: true }); else $('input[name="name"]', modal).focus(); // на телефоне клавиатура сразу закрыла бы форму
     }
     function close() {
       modal.hidden = true; // исчезает плавно: переход описан в стилях
@@ -155,7 +156,7 @@
       if (e.key !== 'Tab') return; // фокус не уходит за пределы окна
       var f = $$('button, a[href], input, select', modal).filter(function (el) { return el.offsetParent !== null; });
       var first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === $('.modal__box', modal))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
   }
@@ -274,13 +275,20 @@
   /* ---------- Шапка темнеет после первого экрана, кнопки снизу не закрывают форму и подвал ---------- */
   function floating() {
     var head = $('.header'), bar = $('.mbar'), top = $('.totop'), hero = $('.stage, .phead, .lost'), seen = {};
-    function paint() { var low = seen.form || seen.foot; bar.classList.toggle('is-on', !seen.hero && !low); top.classList.toggle('is-on', !seen.hero && !low); head.classList.toggle('is-solid', !seen.top); }
+    function paint() { var on = !seen.hero && !seen.form && !seen.foot; bar.classList.toggle('is-on', on); top.classList.toggle('is-on', on); head.classList.toggle('is-solid', !seen.top); head.classList.toggle('has-bar', on); }
     function watch(el, key, opt) { if (el) new IntersectionObserver(function (en) { seen[key] = en[en.length - 1].isIntersecting; paint(); }, opt).observe(el); }
     seen.hero = seen.top = true;
-    watch(hero, 'hero', { threshold: 0.25 }); watch(hero, 'top', { rootMargin: '-72px 0px 0px' }); watch($('.order__form'), 'form', { threshold: 0.15 }); watch($('.footer__end'), 'foot', {});
+    watch(hero, 'hero', { threshold: 0.25 }); watch($('.order__form'), 'form', { threshold: 0.15 }); watch($('.footer__end'), 'foot', {});
+    function moved() { var t = window.scrollY < 24; if (t !== seen.top) { seen.top = t; paint(); } } // шапка темнеет, как только под неё заезжает текст
+    window.addEventListener('scroll', moved, { passive: true });
     top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: REDUCED.matches ? 'auto' : 'smooth' }); });
     var price = $('#price'), link = $('.nav a[href$="#price"]');
     if (price && link) new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); }, { rootMargin: '-40% 0px -50% 0px' }).observe(price);
+  }
+
+  /* ---------- Ряд картинок, который на телефоне листают пальцем: с клавиатуры его тоже можно листать ---------- */
+  function swipe() {
+    $$('[data-swipe]').forEach(function (row) { new ResizeObserver(function () { if (row.scrollWidth > row.clientWidth + 4) row.tabIndex = 0; else row.removeAttribute('tabindex'); }).observe(row); });
   }
 
   /* ---------- 3D грузим последним: сначала страница, потом живые предметы ---------- */
@@ -306,7 +314,7 @@
     $$('form[data-lead-form]').forEach(leadForm);
     $$('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
     // ошибка в одном блоке не должна ломать остальные
-    [menu, stage, modalWindow, thanks, reel, floating, live].forEach(run);
+    [menu, stage, modalWindow, thanks, reel, swipe, floating, live].forEach(run);
     window.addEventListener('load', function () { setTimeout(run, 60, clock); }); // часовой пояс браузер подгружает долго, поэтому часы после загрузки
     function run(fn) { try { fn(); } catch (e) { console.error(e); } }
   });

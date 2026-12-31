@@ -144,7 +144,8 @@ async function start(host) {
     rect.x = poster.offsetLeft; rect.y = poster.offsetTop; rect.w = poster.offsetWidth; rect.h = rect.w * ih / iw;
     camera.fov = cam.fov; camera.aspect = iw / ih; camera.position.copy(V(...cam.pos)); camera.lookAt(V(...cam.at)); camera.updateMatrixWorld();
     rect.cx = rect.x + rect.w * 0.5 + cam.shift * rect.h; rect.cy = rect.y + rect.h * 0.5; // сюда смотрит камера
-    const px = [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.4), 1][level]; renderer.setPixelRatio(px); renderer.setSize(W, H, false); view(); track(); dirty = true;
+    // у телефона экран маленький, а точки мелкие: картинка чётче, чтобы края предметов были ровными
+    const px = Math.min(devicePixelRatio, [W * H < 420000 ? 2.25 : 2, 1.6, 1.15][level]); renderer.setPixelRatio(px); renderer.setSize(W, H, false); view(); track(); dirty = true;
   }
   const lens = { x: 0, y: 0, z: 1 };
   function view() { // приближение: одинаково для картинки и для 3D

@@ -45,11 +45,11 @@ def csp(inline=()):
 ORG_ID = {"@id": SITE + "/#wiwentrack"}
 def offer(s):
     o = {"@type": "Offer", "url": f"{SITE}/#price-{s['key']}", "itemOffered": {"@type": "Service", "name": s["name"], "description": s["row"]}}
-    if s["from_"]: o.update(priceCurrency="RUB", **({"price": s["from_"]} if s.get("exact") else {"priceSpecification": {"@type": "PriceSpecification", "minPrice": s["from_"], "priceCurrency": "RUB"}}))
+    if s["from_"]: o.update(priceCurrency="RUB", priceSpecification={"@type": "PriceSpecification", "minPrice": s["from_"], "priceCurrency": "RUB"})
     return o
 ORG = {"@context": "https://schema.org", "@type": "ProfessionalService", **ORG_ID, "name": "Wiwentrack", "alternateName": "Вивентрак",
        "description": "Моушен-дизайнер и вайбкодер: логотипы, сайты, карточки товаров, аватарки, монтаж и продюсирование", "url": SITE + "/", "logo": SITE + "/img/logo.jpg", "image": SITE + "/img/og-image.jpg",
-       "priceRange": "от 100 ₽", "areaServed": "RU", "availableLanguage": "ru", "sameAs": [YT, TG_CH], "knowsAbout": ["Моушен-дизайн", "Вайбкодинг"] + [s["name"] for s in SERVICES],
+       "priceRange": "от 200 ₽", "areaServed": "RU", "availableLanguage": "ru", "sameAs": [YT, TG_CH], "knowsAbout": ["Моушен-дизайн", "Вайбкодинг"] + [s["name"] for s in SERVICES],
        "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "url": TG_DM, "availableLanguage": ["Russian"]}}
 def ld_script(x): return f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>'
 def url_of(p): return SITE + "/" + ("" if p == "index.html" else p)
@@ -103,7 +103,7 @@ def header(active):
     links = "".join(f'<a href="{h}"{" aria-current=" + chr(34) + "page" + chr(34) if k == active else ""}>{n}</a>' for h, n, k in NAV)
     return f'''<header class="header">
   <a class="brand" href="index.html" aria-label="Wiwentrack, на главную"><img src="{asset("img/mark.webp")}" alt="" width="336" height="187"></a>
-  <nav class="nav" id="nav" aria-label="Основное меню">{links}</nav>
+  <nav class="nav" id="nav" aria-label="Основное меню">{links}<div class="nav__more">{chat("Написать в Telegram")}{clock()}</div></nav>
   {btn("Заказать", cls="btn btn--red header__cta", attrs='data-order')}
   <button class="burger" type="button" aria-label="Меню" aria-expanded="false" aria-controls="nav"><i></i><i></i></button>
 </header>
@@ -134,7 +134,7 @@ def form(src, p):
 </form>'''
 def modal():
     return f'''<div class="modal" id="lead-modal" role="dialog" aria-modal="true" aria-labelledby="lead-title" hidden>
-  <div class="modal__box"><button class="modal__x" type="button" aria-label="Закрыть">{I["x"]}</button><p class="modal__title" id="lead-title">Заявка</p>{form("modal", "m")}</div>
+  <div class="modal__box" tabindex="-1"><button class="modal__x" type="button" aria-label="Закрыть">{I["x"]}</button><p class="modal__title" id="lead-title">Заявка</p>{form("modal", "m")}</div>
 </div>'''
 def order_block(src, p, title="Расскажите, что нужно"):
     return f'''<section class="order" id="order" aria-labelledby="order-title"><div class="wrap order__in">
@@ -151,7 +151,7 @@ def order_block(src, p, title="Расскажите, что нужно"):
 # ------------------------------------------------------------------ повторяющиеся блоки
 def qr(cls=""):
     return f'''<figure class="qr{" " + cls if cls else ""}"><a href="{TG_DM}" target="_blank" rel="noopener" aria-label="Открыть чат @{TG_USER} в Telegram"><img src="{asset("img/qr-telegram.svg")}" alt="QR-код: чат @{TG_USER} в Telegram" width="200" height="200"></a>
-  <figcaption><b>Чат со мной</b><span>Наведите камеру телефона, откроется @{TG_USER}</span></figcaption></figure>'''
+  <figcaption><b>Чат со мной</b><span class="by-cam">Наведите камеру телефона, откроется @{TG_USER}</span> <span class="by-tap">Нажмите на код, откроется @{TG_USER}. Или наведите камеру другого телефона</span></figcaption></figure>'''
 def find_me():
     rows = [(TG_DM, "tg", "Личные сообщения", f"@{TG_USER}", "Заявки, цена и сроки"), (TG_CH, "chan", "Telegram-канал", "@wiwentrack_money", "Новости и работы"), (YT, "yt", "YouTube", "@wiwentrack_money", "Мои видео")]
     return '<ul class="find">' + "".join(f'<li>{out(u, f"{I[i]}<b>{n}</b><span>{h}</span><small>{d}</small>{I["out"]}")}</li>' for u, i, n, h, d in rows) + "</ul>"
@@ -197,13 +197,14 @@ def srcset(kind, tag="srcset"):
     return f'<source media="(max-aspect-ratio: 4/5)" {tag}="{asset(f"img/{kind}-tall-800.webp")} 800w, {asset(f"img/{kind}-tall-1200.webp")} 1200w" sizes="110vw">', f'{asset(f"img/{kind}-wide-1440.webp")} 1440w, {asset(f"img/{kind}-wide-2560.webp")} 2560w'
 
 def full(s): return s["name"] if s["name"].find(s["short"]) or s["name"] == s["short"] else f'{s["short"]}<span class="lead-2">{s["name"][len(s["short"]):]}</span>'  # на телефоне остаётся короткое имя
+def brief(s): return s["price"] if s["from_"] else f'<span class="lead-2">{s["price"]}</span> <span class="tight">цена в личке</span>'
 def stage():
     cfg = {"models": [asset(f"models/{s['key']}.glb") for s in SERVICES], "env": asset("img/3d/env.webp"), "shadows": asset("img/3d/shadows.webp"),
            "room": {"tall": [asset("img/room-tall-800.webp"), asset("img/room-tall-1200.webp")], "wide": [asset("img/room-wide-1440.webp"), asset("img/room-wide-2560.webp")]},
            "tex": {n: asset(f"img/3d/{n}.webp") for n in ("livery", "slate", "stripes", "stripes2", "engrave", "screen", "phone", "card1", "card2", "card3")}}
     tall, wide = srcset("scene")
     panels = "".join(f'''<div class="offer" id="offer-{s["key"]}" role="tabpanel" aria-labelledby="tab-{s["key"]}"{"" if i == 0 else " hidden"}>
-        <h2>{full(s)}</h2><p class="offer__price{"" if s["from_"] else " offer__price--talk"}">{s["price"]}</p><p class="offer__text">{s["text"]}</p>
+        <h2>{full(s)}</h2><p class="offer__price{"" if s["from_"] else " offer__price--talk"}">{brief(s)}</p><p class="offer__text">{s["text"]}</p>
         <p class="offer__go">{btn(s["order"], "#order", "btn btn--red", f'data-order="{esc(TOPICS[i][1])}"') if s["from_"] else chat(s["order"], "btn btn--red", "Здравствуйте! Хочу обсудить монтаж и продюсирование.")}</p></div>''' for i, s in enumerate(SERVICES))
     dock = "".join(f'<a role="tab" id="tab-{s["key"]}" href="#price-{s["key"]}" aria-controls="offer-{s["key"]}" aria-selected="{"true" if i == 0 else "false"}"{"" if i == 0 else " tabindex=" + chr(34) + "-1" + chr(34)}><b>{s["short"]}</b><span>{s["dock"]}</span></a>' for i, s in enumerate(SERVICES))
     c = lambda t: ",".join(map(str, t))
@@ -219,8 +220,8 @@ def stage():
   <button class="side" type="button" data-side="-1"><span>{names[2]}</span></button><button class="side" type="button" data-side="1"><span>{names[1]}</span></button>
   {pins}
   <div class="knob" data-knob role="slider" tabindex="0" aria-label="Повернуть предмет" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0"><i></i></div>
-  <div class="tip" data-tip role="status" hidden><p class="tip__title"></p><p class="tip__text"></p></div>
-  <div class="stage__head"><h1>{H1}</h1><p>{LEAD[0]} <span class="lead-2">{LEAD[1]}</span></p></div>
+  <div class="tip" data-tip role="status" hidden><p class="tip__title"></p><p class="tip__text"></p><button class="tip__x" type="button" aria-label="Закрыть подсказку">{I["x"]}</button></div>
+  <div class="stage__head"><h1>{H1}</h1><p>{LEAD[0]} <span class="lead-2">{LEAD[1]}</span> <span class="tight">Отвечаю от 2 часов.</span></p></div>
   <div class="stage__panel glass">{panels}<div class="offer__nav"><button type="button" data-step="-1" aria-label="Предыдущая услуга">{I["prev"]}</button><button type="button" data-step="1" aria-label="Следующая услуга">{I["next"]}</button></div></div>
   <div class="stage__tools glass"><button type="button" data-zoom aria-pressed="false">{I["zoom"]}<span>Приблизить</span></button><button type="button" data-spin>{I["spin"]}<span>Оборот</span></button></div>
   <div class="stage__me glass">{qr("qr--mini")}{clock()}</div>
@@ -239,7 +240,7 @@ def work_logo(h="h3"): return f'''<figure class="work work--logo"><img src="{ass
 def work_site(h="h3"): return f'''<figure class="work work--site"><img src="{asset("img/work-site.webp")}" alt="Первый экран этого сайта: логотип в объёме на круге, цены и QR-код" width="1440" height="900" loading="lazy" decoding="async"><figcaption><{h}>Этот сайт</{h}><p>Комната и предметы собраны в Blender и крутятся прямо в браузере.</p></figcaption></figure>'''
 def work_cards(h="h3"):
     pics = "".join(f'<img src="{asset(f"img/work-card-{n}.webp")}" alt="{a}" width="810" height="1080" loading="lazy" decoding="async">' for n, a in ((1, "Первый слайд: стальной термос, 750 миллилитров"), (2, "Второй слайд: не течёт в сумке"), (3, "Третий слайд: размеры термоса")))
-    return f'''<figure class="work work--cards"><div class="fan">{pics}</div><figcaption><{h}>Карточки товара</{h}><p>Три слайда для маркетплейса. Термос придуман для примера.</p></figcaption></figure>'''
+    return f'''<figure class="work work--cards"><div class="fan" data-swipe role="group" aria-label="Три слайда карточки">{pics}</div><figcaption><{h}>Карточки товара</{h}><p>Три слайда для маркетплейса. Термос придуман для примера.</p></figcaption></figure>'''
 def shots(): return '<div class="shots">' + "".join(f'<img src="{asset(f"img/work-shot-{i}.webp")}" alt="{a}" width="270" height="480" loading="lazy" decoding="async">' for i, a in ((1, "Кадр: шесть утра, в термос налили кофе"), (2, "Кадр: время бежит, термос вблизи"), (3, "Кадр: конец дня и кнопка заказа"))) + "</div>"
 def work_video(h="h3"): return f'''<figure class="work work--video">{shots() if h == "h2" else ""}<div class="reel" data-video><video src="{asset("img/work-video.mp4")}" poster="{asset("img/work-video-poster.webp")}" width="540" height="960" muted loop playsinline preload="none" aria-label="Ролик про термос: время идёт с шести утра до шести вечера, а кофе всё ещё горячий"></video><button type="button" aria-label="Включить ролик">{I["play"]}{I["pause"]}</button></div><figcaption><{h}>Рекламный ролик</{h}><p>Шесть секунд анимации о том же термосе. Тоже пример.</p></figcaption></figure>'''
 
@@ -253,7 +254,7 @@ pre = "".join(f'<link rel="preload" as="image" type="image/webp" media="{m}" ima
     ("(min-aspect-ratio: 4001/5000)", srcset("scene")[1], "(min-aspect-ratio: 16/9) 100vw, 178vh")))
 
 write("index.html", head("Wiwentrack — логотипы, сайты и карточки товаров",
-      "Моушен-дизайнер и вайбкодер Вивентрак. Логотип 100 ₽, аватарка от 200 ₽, карточки товаров от 500 ₽, сайт от 2 000 ₽, монтаж и продюсирование. Отвечаю от 2 часов по Москве.",
+      "Моушен-дизайнер и вайбкодер Вивентрак. Логотип и аватарка от 200 ₽, карточки товаров от 500 ₽, сайт от 2 000 ₽, монтаж и продюсирование. Отвечаю от 2 часов по Москве.",
       "index.html", ld=[website_ld, service_ld, faq_ld], reviews=True, body="home", preload=pre) + header("home") + f'''
 <main id="main" data-stage-src="{asset("js/stage.js")}">
 {stage()}
