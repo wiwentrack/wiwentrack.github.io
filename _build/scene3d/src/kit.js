@@ -10,8 +10,8 @@ export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return 
 export const mix = (a, b, t) => a + (b - a) * t;
 // плавное приближение к цели: одинаково быстро при 30, 60 и 144 кадрах в секунду
 export const damp = (x, to, speed, dt) => mix(x, to, 1 - Math.exp(-speed * dt));
-// разгон, лёгкий перелёт и посадка на место — так встают детали с весом
-export const settle = (a, b, x) => { const t = clamp((x - a) / (b - a)), u = t * t * (2 - t) - 1; return 1 + 2 * u * u * u + u * u; };
+// мягкий разгон и мягкая остановка: 0 → 1 между a и b, без толчков в начале и в конце
+export const settle = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
 // повторяемая случайность: первый кадр всегда совпадает с картинкой-заставкой
 export function seeded(n) { let s = n >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
@@ -62,22 +62,29 @@ export function studio(renderer, scene) {
   scene.add(new THREE.HemisphereLight('#aebfca', '#3a0508', 0.35));
 }
 
-/* ---------- кадры: сцена идёт, только когда её видно; телефону хватает 30 кадров в секунду ----------
-   frame(сек) рисует кадр. slower() просят, когда кадры тяжёлые: вернула false — легче сделать нельзя, полёт останавливаем. */
-export function player(host, frame, slower) {
-  const phone = innerWidth <= 900; let last = 0, slow = 0, seen = 0, raf = 0;
+/* ---------- кадры: сцена идёт, только когда её видно, с частотой экрана ----------
+   frame(сек) рисует кадр. quality(0…2) просят, когда кадры не успевают: 0 — полное качество, 2 — самое лёгкое.
+   Телефон в режиме экономии сам держит 30 кадров: снижать качество там бесполезно, и мы возвращаем полное.
+   Если и самое лёгкое качество не тянет (меньше 24 кадров), полёт останавливаем. */
+export function player(host, frame, quality) {
+  let last = 0, raf = 0, step = 1 / 60, skip = 14, level = 0, before = 0, capped = false, took = [], since = 0;
   const me = { on: true, dead: false, still: false, go() { if (!raf && !me.dead && !me.still && !REDUCED) { last = performance.now(); raf = requestAnimationFrame(tick); } } };
+  function set(l) { level = l; skip = 14; quality(l); }
+  function judge(ms) {
+    if (skip > 0) { skip -= Math.max(1, Math.floor(ms / 60)); took = []; since = 0; return; } // первые кадры всегда тяжёлые
+    took.push(ms); since += ms; if (took.length < 45 && (since < 1500 || took.length < 4)) return;
+    const mid = took.sort((a, b) => a - b)[took.length >> 1]; took = []; since = 0; // середина: одиночная заминка не в счёт
+    if (mid > 42) { if (level < 2) { before = 0; set(level + 1); } else { me.still = true; quality(1); } return; }
+    if (capped || mid < 21) return;
+    if (before && mid > before * 0.85) { capped = true; set(0); } else if (level < 2) { before = mid; set(level + 1); } else capped = true;
+  }
   function tick(now) {
-    raf = 0; if (me.dead) return;
-    const ms = now - last;
-    if (phone && ms < 30) { raf = requestAnimationFrame(tick); return; }
-    last = now;
-    if (!me.on || document.hidden) return;
-    if (ms < 1500 && (++seen > 20 || ms > 250)) {
-      slow = slow * 0.95 + (ms > 250 ? 0.3 : ms > (phone ? 48 : 30) ? 0.05 : 0);
-      if (slow > 0.6) { slow = 0; seen = 0; if (!slower()) { me.still = true; return; } }
-    }
-    frame(clamp(ms / 1000, 0, 0.05)); raf = requestAnimationFrame(tick);
+    raf = 0; if (me.dead || !me.on || document.hidden) return;
+    const ms = now - last; last = now;
+    if (ms > 0 && ms < 5000) judge(ms);
+    if (me.still) return;
+    step += (clamp(ms / 1000, 0, 0.05) - step) * 0.2; // шаг сглажен: неровные кадры не видны как рывки
+    frame(step); raf = requestAnimationFrame(tick);
   }
   new IntersectionObserver((e) => { me.on = e[e.length - 1].isIntersecting; if (me.on) me.go(); }).observe(host);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) me.go(); });

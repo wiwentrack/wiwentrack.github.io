@@ -101,10 +101,9 @@ h3 { font-size: var(--h4); line-height: 1.1; letter-spacing: -.008em; }
 .header { position: fixed; inset: 0 var(--sb, 0) auto 0; z-index: 60; color: #fff; transition: background .3s, color .3s, box-shadow .3s, translate .45s var(--ease), visibility .45s; }
 .header__in { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: var(--head); padding-inline: var(--gut); }
 .header.is-past .header__in, body:not(.home) .header__in { width: var(--row); margin-inline: auto; padding-inline: 0; }
-.brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
-.brand img { width: 74px; transition: rotate .5s var(--ease), scale .5s var(--ease); }
+.brand { display: inline-flex; flex: none; align-items: center; text-decoration: none; }
+.brand img { width: auto; height: 56px; transition: rotate .5s var(--ease), scale .5s var(--ease); }
 .brand:hover img { rotate: -3deg; scale: 1.05; }
-.brand b { font: 400 1.7rem/1 var(--serif); letter-spacing: -.01em; }
 .nav { display: flex; align-items: center; gap: 14px; transition: opacity .3s, visibility .3s; }
 .nav .btn { min-height: 46px; padding-inline: 20px; }
 .header.is-past { background: #fff; color: var(--ink); box-shadow: 0 1px 0 var(--line); }

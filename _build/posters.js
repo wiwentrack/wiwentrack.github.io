@@ -25,7 +25,7 @@ const HIDE = '.header, .lab, .fab, .totop, .dock, .bar, .story__frame::after, .s
     await p.evaluate((bare) => {
       const s = document.querySelector('.scene').hero; s.dead = true; s.level = 0;
       s.play.dead = true; s.rewind(); s.resize(); s.move(0); // возвращаем первый кадр
-      if (bare) { s.mark.visible = false; s.hud.visible = false; s.bodies.filter((o) => o.work)[0].mesh.visible = false; }
+      if (bare) { s.mark.visible = false; s.bodies.filter((o) => o.work)[0].mesh.visible = false; }
       s.render();
     }, bare);
     const png = path.join(os.tmpdir(), name + '.png');

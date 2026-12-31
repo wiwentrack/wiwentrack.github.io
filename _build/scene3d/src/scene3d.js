@@ -62,7 +62,7 @@ class Lost {
   }
   resize() {
     const w = this.frame.clientWidth, h = this.frame.clientHeight; if (!w || !h) return;
-    const small = SMALL.matches, dpr = Math.min(devicePixelRatio || 1, small ? 1.4 : 1.75) * [1, 0.8, 0.62][this.level];
+    const small = SMALL.matches, dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.75) * [1, 0.8, 0.62][this.level];
     this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false);
     // объёмные цифры встают ровно на место надписи: тот же шрифт, тот же кегль, та же строка
     const q = document.createRange(); q.selectNodeContents(this.text); const t = q.getBoundingClientRect(), f = this.frame.getBoundingClientRect();
@@ -104,9 +104,8 @@ class Lost {
     if (!this.mouse || Math.abs(this.mouse.y) > SIZE * 0.45) return;
     const d = this.list.find((q) => Math.abs(this.mouse.x - q.home) < SIZE * 0.26); if (d) d.turn.to += Math.PI * 2 * (this.mouse.x < d.home ? -1 : 1);
   }
-  slower() { const more = ++this.level <= 2; if (!more) this.level = 2; this.resize(); return more; }
   start() {
-    this.frame.classList.add('is-3d'); this.play = player(this.frame, (dt) => { this.move(dt); this.render(); }, () => this.slower()); this.play.go();
+    this.frame.classList.add('is-3d'); this.play = player(this.frame, (dt) => { this.move(dt); this.render(); }, (level) => { this.level = level; this.resize(); }); this.play.go();
   }
   stop() { if (this.play) this.play.dead = true; this.frame.classList.remove('is-3d'); this.canvas.remove(); this.renderer.dispose(); }
 }

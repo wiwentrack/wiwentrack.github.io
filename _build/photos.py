@@ -61,7 +61,7 @@ Image.fromarray(b.astype(np.uint8)).save(O+'angle.png')
 def rs(im,w): return im.resize((w,round(im.height*w/im.width)),Image.LANCZOS)
 def wp(im,n,q=84): im.save(T+n,quality=q,method=6,alpha_quality=90); print(n,im.size,os.path.getsize(T+n)//1024,'КБ')
 e=Image.open(O+'emblem.png'); wp(rs(e,900),'emblem-900.webp',82)
-mk=e.crop((180,0,1562,618)); wp(rs(mk,224),'mark.webp',88)
+wp(rs(e,336),'mark.webp',88) # шапка и подвал: знак целиком, вместе с названием
 hd = Image.open(D+'1-2x.png').convert('RGB') if os.path.exists(D+'1-2x.png') else None
 for n, (x, y) in (('front', (155, 229)), ('frame', (402, 88)), ('plate', (926, 8))):
     lay = Image.open(O+n+'.png'); big = lay.resize((lay.width*2, lay.height*2), Image.LANCZOS)

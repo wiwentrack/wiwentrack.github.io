@@ -215,7 +215,7 @@ def nav_links(active):
 def header(active):
     return f'''<header class="header">
   <div class="header__in">
-    <a class="brand" href="index.html" aria-label="Wiwentrack — на главную"><img src="img/mark.webp" alt="" width="224" height="100"><b>Wiwentrack</b></a>
+    <a class="brand" href="index.html" aria-label="Wiwentrack — на главную"><img src="{asset("img/mark.webp")}" alt="" width="336" height="187"></a>
     <nav class="nav" id="nav" aria-label="Основное меню">
       <div class="pill">{nav_links(active)}</div>
       <a class="btn btn--red" href="index.html#order" data-open-modal="header">Заявка</a>
@@ -264,7 +264,7 @@ def modal():
 def footer():
     return f'''<footer class="footer">
   <div class="wrap footer__in">
-    <a class="brand" href="index.html" aria-label="Wiwentrack — на главную"><img src="img/mark.webp" alt="" width="224" height="100" loading="lazy"><b>Wiwentrack</b></a>
+    <a class="brand" href="index.html" aria-label="Wiwentrack — на главную"><img src="{asset("img/mark.webp")}" alt="" width="336" height="187" loading="lazy"></a>
     <nav aria-label="Разделы сайта">{"".join(f'<a href="{h}">{n}</a>' for h, n, _k in NAV)}<a href="index.html#order" data-open-modal="footer">Заявка</a></nav>
     <nav aria-label="Я в сети">{out(YT, "YouTube")}{out(TG_CH, "Telegram-канал")}{out(TG_DM, "@wiwentrack")}</nav>
   </div>
