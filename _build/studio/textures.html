@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><!-- Картинки для 3D-экспонатов. Снимает textures.js -->
+<style>
+@font-face{font-family:Exo;src:url(../../fonts/exo2-800i-cyrillic.woff2);unicode-range:U+0400-04FF}@font-face{font-family:Exo;src:url(../../fonts/exo2-800i-latin.woff2);unicode-range:U+0000-00FF,U+2000-22FF}
+@font-face{font-family:Golos;src:url(../../fonts/golos-cyrillic.woff2);unicode-range:U+0400-04FF;font-weight:400 700}@font-face{font-family:Golos;src:url(../../fonts/golos-latin.woff2);unicode-range:U+0000-00FF,U+2000-22FF;font-weight:400 700}
+*{box-sizing:border-box;margin:0}body{background:#888;width:2100px}.t{position:relative;overflow:hidden;margin-bottom:20px}
+#slate{width:1520px;height:940px;background:#131315;color:#e9e9ea;font:500 25px Golos}
+#slate:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff0d 0 2px,transparent 2px 68px)}
+#slate b{position:absolute;left:80px;top:62px;font:800 italic 118px/1 Exo;letter-spacing:-.03em}#slate i{position:absolute;left:84px;top:192px;font:500 34px Golos;color:#a6a6aa}
+#slate .tc{position:absolute;right:80px;top:78px;font:800 italic 84px/1 Exo;color:#ff3a30;font-feature-settings:"tnum"}
+#slate .ruler{position:absolute;left:80px;right:80px;top:296px;height:56px;background:repeating-linear-gradient(90deg,#8b8b90 0 3px,transparent 3px 34px) 0 100%/100% 16px no-repeat,repeating-linear-gradient(90deg,#c9c9cc 0 3px,transparent 3px 170px) 0 100%/100% 34px no-repeat}
+#slate .row{position:absolute;left:80px;right:80px;height:118px;background:#1f1f22;border-radius:14px}
+#slate p{position:absolute;bottom:42px;left:84px;right:80px;display:flex;justify-content:space-between;color:#a6a6aa;font-size:30px}
+.st{width:1540px;height:130px;background:repeating-linear-gradient(115deg,#e01016 0 110px,#f1f1f1 110px 220px)}#stripes2{background:repeating-linear-gradient(65deg,#f1f1f1 0 110px,#e01016 110px 220px)}
+#livery{width:2048px;height:1024px;background:#0d0d0f}
+</style>
+<div class="t" id="slate"><b>Монтаж</b><i>и продюсирование</i><span class="tc">00:24:12</span><div class="ruler"></div><div class="row" style="top:460px"></div><div class="row" style="top:580px"></div><div class="row" style="top:700px"></div><p style="bottom:36px"><span>Видео, звук, титры</span><span>Wiwentrack</span></p></div>
+<div class="t st" id="stripes"></div><div class="t st" id="stripes2"></div>
+<!-- раскраска шлема: по горизонтали поворот (середина — вперёд), по вертикали наклон (верх — макушка) -->
+<div class="t" id="livery"><svg viewBox="0 0 2048 1024" width="2048" height="1024">
+<defs><g id="s"><path d="M1024 60 C1180 60 1300 150 1440 250 S1760 420 2060 455 L2060 545 C1760 520 1560 440 1400 340 S1160 190 1024 190Z" fill="#c90b12"/>
+<path d="M1024 215 C1150 215 1250 280 1370 360 S1700 545 2060 580 L2060 606 C1690 575 1500 480 1355 390 S1140 243 1024 243Z" fill="#e6e6e8"/>
+<path d="M1024 800 C1200 800 1330 790 1450 770 S1800 740 2060 765 L2060 870 C1800 835 1600 850 1460 880 S1180 915 1024 915Z" fill="#c90b12"/><path d="M1024 768 C1200 768 1330 760 1452 742 S1540 728 1580 726 L1580 738 C1500 745 1460 752 1440 756 S1190 786 1024 786Z" fill="#e6e6e8"/></g></defs>
+<rect width="2048" height="1024" fill="#0c0c0e"/><use href="#s"/><use href="#s" transform="translate(2048 0) scale(-1 1)"/>
+<image href="../../img/mark.webp" x="1610" y="618" width="216" height="120"/><image href="../../img/mark.webp" x="222" y="618" width="216" height="120"/></svg></div>

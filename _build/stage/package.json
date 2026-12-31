@@ -1,0 +1,16 @@
+{
+  "name": "wiwentrack-stage",
+  "private": true,
+  "description": "3D-показ первого экрана (src/stage.js) и сжатие моделей (pack.mjs). Сборка: npm install && npm run build",
+  "scripts": {
+    "models": "node pack.mjs",
+    "build": "esbuild src/stage.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --banner:js=\"/*! Wiwentrack. Включает three.js — MIT License, (c) 2010-2026 three.js authors, https://threejs.org */\" --outfile=../../js/stage.js"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.2.1",
+    "@gltf-transform/extensions": "^4.2.1",
+    "@gltf-transform/functions": "^4.2.1",
+    "esbuild": "^0.28.2",
+    "three": "0.188.0"
+  }
+}

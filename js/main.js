@@ -1,5 +1,6 @@
 /* =========================================================
-   WIWENTRACK — main.js
+   WIWENTRACK — main.js: меню, показ услуг, заявка в Telegram.
+   Тексты и цены — в _build/content.py, 3D — в _build/stage/src/stage.js
    ========================================================= */
 (function () {
   'use strict';
@@ -9,15 +10,13 @@
     THANKS_URL: 'thanks.html'
   };
   var TG_BASE = 'https://t.me/' + CONFIG.TG_USERNAME;
-  var REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var SMALL = matchMedia('(max-width: 900px)');
+  var REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   function leadText(d) {
-    var lines = ['Здравствуйте! Заявка с сайта Wiwentrack', '', 'Имя: ' + (d.name || '—'), 'Телефон: ' + (d.phone || '—')];
+    var lines = ['Здравствуйте! Заявка с сайта Wiwentrack', '', 'Нужно: ' + (d.topic || '—'), 'Имя: ' + (d.name || '—'), 'Телефон: ' + (d.phone || '—')];
     if (d.telegram) lines.push('Telegram: ' + d.telegram);
-    if (d.topic) lines.push('Нужно: ' + d.topic);
     return lines.join('\n');
   }
   function store(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } }
@@ -41,22 +40,89 @@
   ['pageswap', 'pagereveal'].forEach(function (n) {
     window.addEventListener(n, function (e) { var v = e.viewTransition, no = function () { }; if (v) { v.ready.catch(no); v.finished.catch(no); } });
   });
-  /* Браузер выполняет только те скрипты, адрес которых проверен здесь (правило Trusted Types) */
+  /* Браузер выполняет только тот скрипт, адрес которого проверен здесь (правило Trusted Types) */
   function trusted(src) {
-    var u = new URL(src, document.baseURI); // у страницы 404 свой базовый адрес
-    if (u.origin !== location.origin || !/\/js\/(hero3d|scene3d)\.js$/.test(u.pathname)) throw new Error('чужой скрипт');
+    var u = new URL(src, document.baseURI);
+    if (u.origin !== location.origin || !/\/js\/stage\.js$/.test(u.pathname)) throw new Error('чужой скрипт');
     return u.href;
   }
   var TT = window.trustedTypes ? trustedTypes.createPolicy('ww', { createScriptURL: trusted }) : { createScriptURL: trusted };
 
   /* ---------- Меню ---------- */
   function menu() {
-    var burger = $('.burger'), nav = $('#nav');
-    if (!burger || !nav) return;
-    var set = function (open) { burger.setAttribute('aria-expanded', String(open)); nav.classList.toggle('is-open', open); };
+    var burger = $('.burger'), nav = $('#nav'), head = $('.header');
+    var set = function (open) { burger.setAttribute('aria-expanded', String(open)); head.classList.toggle('is-open', open); };
     burger.addEventListener('click', function () { set(burger.getAttribute('aria-expanded') !== 'true'); });
     nav.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('is-open')) { set(false); burger.focus(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && head.classList.contains('is-open')) { set(false); burger.focus(); } });
+    document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.header')) set(false); });
+  }
+
+  /* ---------- Показ услуг на первом экране ----------
+     Здесь выбор услуги, подписи и кнопки. Предметы крутит js/stage.js, они общаются событиями ww:*. Без 3D всё это работает поверх картинки. */
+  function stage() {
+    var box = $('[data-stage]'); if (!box) return;
+    var tabs = $$('[role="tab"]', box), offers = $$('.offer', box), sides = $$('[data-side]', box), tip = $('[data-tip]', box), pins = $$('.pin', box), zoom = $('[data-zoom]', box), n = tabs.length, now = 0, open = null, raf = 0;
+    var send = function (name, detail) { box.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); };
+    function close() { cancelAnimationFrame(raf); if (open) { open.setAttribute('aria-expanded', 'false'); open = null; tip.hidden = true; } }
+    function go(i, focus) {
+      i = (i + n) % n; if (i !== now) {
+        now = i; box.dataset.now = i; close();
+        tabs.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+        offers.forEach(function (o, k) { o.hidden = k !== i; });
+        sides.forEach(function (b) { $('span', b).textContent = $('b', tabs[(i + Number(b.dataset.side) + n) % n]).textContent; });
+        send('ww:go', { i: i }); still(i);
+      }
+      document.body.dataset.topic = ($('[data-order]', offers[i]) || { dataset: {} }).dataset.order || '';
+      if (focus) tabs[i].focus();
+    }
+    var flat = null;
+    function still(i) { // пока 3D нет (или устройство его не тянет): пустая комната и снимок выбранного предмета
+      if (box.classList.contains('is-live')) return;
+      if (!flat) {
+        var room = JSON.parse(box.dataset.stage).room; flat = document.createElement('div'); flat.className = 'stage__pic stage__still';
+        [room[matchMedia('(max-aspect-ratio: 4/5)').matches ? 'tall' : 'wide'][0], ''].forEach(function (s) { var m = document.createElement('img'); m.alt = ''; if (s) m.src = s; flat.appendChild(m); });
+        $('[data-poster]', box).after(flat); box.addEventListener('ww:live', function () { flat.remove(); });
+      }
+      flat.hidden = i === 0; flat.dataset.i = i; if (i) flat.lastChild.src = $(tabs[i].hash + ' img').src;
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function (e) { e.preventDefault(); go(i); });
+      t.addEventListener('keydown', function (e) {
+        var step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { e.preventDefault(); go(now + step, true); }
+        if (e.key === ' ') { e.preventDefault(); go(i); } if (e.key === 'Home') { e.preventDefault(); go(0, true); } if (e.key === 'End') { e.preventDefault(); go(n - 1, true); }
+      });
+    });
+    $$('[data-step]', box).forEach(function (b) { b.addEventListener('click', function () { go(now + Number(b.dataset.step)); }); });
+    sides.forEach(function (b) { b.addEventListener('click', function () { go(now + Number(b.dataset.side)); }); });
+
+    pins.forEach(function (p) {
+      p.addEventListener('click', function () {
+        if (open === p) { close(); return; }
+        close(); open = p; p.setAttribute('aria-expanded', 'true');
+        tip.children[0].textContent = p.getAttribute('aria-label'); tip.children[1].textContent = p.dataset.text; tip.hidden = false; follow();
+      });
+    });
+    function follow() { // подсказка держится у своей метки, пока предмет крутят
+      if (!open) return; var a = box.getBoundingClientRect(), r = open.getBoundingClientRect(), x = r.left + r.width / 2 - a.left, y = r.top + r.height / 2 - a.top, w = tip.offsetWidth, h = tip.offsetHeight, right = x + 34 + w < a.width - 16;
+      tip.style.setProperty('--x', Math.round(right ? x + 34 : Math.max(16, x - 34 - w)) + 'px'); tip.style.setProperty('--y', Math.round(Math.min(a.height - h - 120, Math.max(90, y - h / 2))) + 'px'); raf = requestAnimationFrame(follow);
+    }
+    box.addEventListener('ww:pin-off', function (e) { if (e.detail.pin === open) close(); });
+    document.addEventListener('pointerdown', function (e) { if (open && !e.target.closest('.pin, [data-tip], [data-grab], [data-knob]')) close(); });
+
+    function look(on) { box.classList.toggle('is-zoom', on); zoom.setAttribute('aria-pressed', String(on)); $('span', zoom).textContent = on ? 'Отдалить' : 'Приблизить'; send('ww:zoom', { on: on }); }
+    zoom.addEventListener('click', function () { look(!box.classList.contains('is-zoom')); });
+    $('[data-spin]', box).addEventListener('click', function () { close(); send('ww:spin'); });
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !$('#lead-modal').hidden) return; if (open) { var p = open; close(); p.focus(); } else if (box.classList.contains('is-zoom')) look(false); });
+    go(0);
+  }
+
+  /* ---------- Московское время рядом с «Отвечаю от 2 часов» ---------- */
+  function clock() {
+    var out = $$('[data-clock]'); if (!out.length) return;
+    var f = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' });
+    function run() { var t = f.format(new Date()); out.forEach(function (el) { el.hidden = false; el.textContent = '. Сейчас ' + t; }); }
+    run(); setInterval(run, 15000);
   }
 
   /* ---------- Окно заявки ---------- */
@@ -80,9 +146,7 @@
       lock(false);
       if (lastFocus) lastFocus.focus();
     }
-    $$('[data-open-modal]').forEach(function (b) {
-      b.addEventListener('click', function (e) { e.preventDefault(); open(b.getAttribute('data-open-modal'), b.getAttribute('data-topic')); });
-    });
+    $$('[data-order]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); open('button', b.dataset.order || document.body.dataset.topic); }); });
     modal.addEventListener('mousedown', function (e) { if (e.target === modal) close(); });
     $('.modal__x', modal).addEventListener('click', close);
     document.addEventListener('keydown', function (e) {
@@ -151,7 +215,13 @@
     if (el.type === 'tel') return parsePhone(el.value).ok;
     return clean(el.value, 80).length > 0;
   }
+  function fields(form) { var d = {}; new FormData(form).forEach(function (v, k) { d[k] = clean(v, 80); }); return d; }
+  function preview(form) { // слева от формы видно сообщение, которое придёт в Telegram
+    var box = form.closest('.order') && $('[data-preview]', form.closest('.order')); if (!box) return;
+    box.replaceChildren.apply(box, leadText(fields(form)).split('\n').filter(Boolean).map(function (t) { var p = document.createElement('p'); p.textContent = t.replace(/ (с|в|на|и) /g, ' $1\u00a0'); return p; }));
+  }
   function leadForm(form) {
+    preview(form);
     var btn = $('button[type="submit"]', form), label = Array.prototype.slice.call(btn.childNodes);
     function mark(el, bad) {
       el.closest('.field, .agree').classList.toggle('is-error', bad);
@@ -163,8 +233,7 @@
       var bad = $$('[required]', form).filter(function (el) { var b = !isValid(el); mark(el, b); return b; });
       if (bad.length) { bad[0].focus(); return; }
       if (form.elements.website.value) return; // ловушка для ботов
-      var data = {};
-      new FormData(form).forEach(function (v, k) { data[k] = clean(v, 80); });
+      var data = fields(form);
       var link = TG_BASE + '?text=' + encodeURIComponent(leadText(data));
       store('ww_last_name', data.name); store('ww_last_link', link);
       btn.disabled = true; btn.textContent = 'Открываю Telegram…';
@@ -175,6 +244,7 @@
     window.addEventListener('pageshow', function () { btn.disabled = false; btn.replaceChildren.apply(btn, label); });
     form.addEventListener('input', function (e) {
       var el = e.target, field = el.closest('.field');
+      preview(form);
       if (!el.required) return;
       mark(el, false);
       if (field) field.classList.toggle('is-valid', isValid(el));
@@ -190,193 +260,54 @@
     if (box && link.indexOf(TG_BASE + '?text=') === 0) { box.hidden = false; $('[data-tg-fallback-link]', box).href = link; }
   }
 
-  /* ---------- Три формата: переключатель работ ---------- */
-  function formats() {
-    var box = $('[data-formats]');
-    if (!box) return;
-    var tabs = $$('[role="tab"]', box), video = $('video', box), play = $('[data-play]', box), wanted = !REDUCED, seen = false;
-    function sync() { // ролик идёт, только когда его видно и человек не нажал паузу
-      var on = wanted && seen && !video.closest('[hidden]');
-      if (on) { video.muted = true; var p = video.play(); if (p) p.catch(function () { }); } else video.pause();
-    }
-    function show(i) {
-      tabs.forEach(function (t, k) {
-        t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1;
-        document.getElementById(t.getAttribute('aria-controls')).hidden = k !== i;
-      });
-      sync();
-    }
-    tabs.forEach(function (t, i) {
-      t.addEventListener('click', function () { box.classList.add('is-used'); show(i); });
-      t.addEventListener('keydown', function (e) {
-        var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-        if (!step) return;
-        e.preventDefault();
-        var j = (i + step + tabs.length) % tabs.length;
-        tabs[j].focus(); box.classList.add('is-used'); show(j);
-      });
-    });
-    play.addEventListener('click', function () { wanted = video.paused; sync(); });
-    ['play', 'pause'].forEach(function (n) {
-      video.addEventListener(n, function () { play.classList.toggle('is-on', !video.paused); play.setAttribute('aria-label', video.paused ? 'Включить ролик' : 'Остановить ролик'); });
-    });
-    new IntersectionObserver(function (en) {
-      seen = en[en.length - 1].isIntersecting;
-      // подгружаем работы остальных вкладок заранее, чтобы переключались без мигания
-      if (seen) $$('[hidden] img', box).forEach(function (im) { im.loading = 'eager'; });
-      sync();
-    }, { threshold: 0.2 }).observe(box);
-  }
-
-  /* ---------- Первый экран: прокрутка ведёт 3D-сцену ----------
-     0–0,55 слои сходятся в знак; 0,4–0,8 камера отъезжает; 0,75–1 сцена уходит в белую рамку.
-     Экран закрепляется только вместе с 3D: если сцены нет, крутить вхолостую нечего. */
-  function story() {
-    var box = $('[data-story]');
-    if (!box) return null;
-    var frame = $('.story__frame', box), scene = $('[data-hero3d]', box), goal = 0, now = 0, sent = -1, raf = 0, last = 0;
-    var ease = function (a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    function live() { return box.classList.contains('is-live'); }
-    function paint() {
-      var full = live() || SMALL.matches;
-      if (now !== sent) { sent = now; window.dispatchEvent(new CustomEvent('ww:hero', { detail: full ? now : 0 })); }
-      if (SMALL.matches || REDUCED) return;
-      var vh = window.innerHeight, inset = (full ? ease(0.75, 1, now) : ease(0, 0.55, now)) * 24, back = full ? ease(0.42, 0.78, now) * 2.7 : 0;
-      frame.style.setProperty('--inset', inset.toFixed(2) + 'px');
-      frame.style.setProperty('--fit', Math.max(1 - inset * 2 / window.innerWidth, 1 - inset * 2 / vh).toFixed(5));
-      frame.style.setProperty('--fall', (14 / (14 + back)).toFixed(5));
-    }
-    function step(t) { // колесо мыши крутит рывками, поэтому сцена догоняет прокрутку плавно
-      raf = 0; var dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t;
-      now += (goal - now) * (1 - Math.exp(-dt * (SMALL.matches ? 7 : 9))); if (Math.abs(goal - now) < 0.0004) now = goal;
-      paint(); if (now !== goal) raf = requestAnimationFrame(step);
-    }
-    function pin() { // высота меняется, только пока посетитель наверху: страница под ним не сдвинется
-      var want = !REDUCED && scene.classList.contains('is-3d');
-      if (want !== live() && (window.scrollY < 4 || !want)) box.classList.toggle('is-live', want);
-    }
-    return function (y, vh) {
-      pin();
-      var way = SMALL.matches ? vh * 0.62 : live() ? box.offsetHeight - vh : vh;
-      goal = Math.min(1, Math.max(0, y / Math.max(1, way)));
-      if (REDUCED) { now = goal; paint(); } else if (now !== goal && !raf) { last = performance.now(); raf = requestAnimationFrame(step); }
-    };
-  }
-
-  /* ---------- Дорожка ролика в стеклянной карточке ---------- */
+  /* ---------- Ролик: идёт, только пока он на экране ---------- */
   function reel() {
-    var box = $('[data-reel]');
-    if (!box) return;
-    for (var i = 0; i < 34; i++) {
-      var s = document.createElement('span'), a = 0.2 + ((i * 53 + i * i * 7) % 70) / 100, b = 0.2 + ((i * 29 + i * i * 11 + 40) % 80) / 100;
-      s.style.setProperty('--a', a.toFixed(2)); s.style.setProperty('--b', b.toFixed(2)); s.style.setProperty('--t', (1.6 + (i * 7 % 12) / 8).toFixed(2) + 's'); s.style.setProperty('--w', (-i * 0.21).toFixed(2) + 's');
-      box.appendChild(s);
-    }
+    $$('[data-video]').forEach(function (box) {
+      var video = $('video', box), btn = $('button', box), wanted = !REDUCED.matches, seen = false;
+      function sync() { if (wanted && seen) { video.muted = true; var p = video.play(); if (p) p.catch(function () { }); } else video.pause(); }
+      btn.addEventListener('click', function () { wanted = video.paused; seen = true; sync(); });
+      ['play', 'pause'].forEach(function (n) { video.addEventListener(n, function () { box.classList.toggle('is-on', !video.paused); btn.setAttribute('aria-label', video.paused ? 'Включить ролик' : 'Остановить ролик'); }); });
+      new IntersectionObserver(function (en) { seen = en[en.length - 1].isIntersecting; sync(); }, { threshold: 0.35 }).observe(box);
+    });
   }
 
-  /* ---------- Счётчики и строки заголовка ---------- */
-  function facts() {
-    var title = $('[data-lines]'), box = $('[data-facts]');
-    if (!box || REDUCED) return;
-    var nums = $$('[data-count]', box).map(function (el) { return { el: el, to: Number(el.textContent) }; });
-    title.classList.add('js-lines');
-    new IntersectionObserver(function (en, io) { if (en[0].isIntersecting) { title.classList.add('is-in'); io.disconnect(); } }, { threshold: 0.3 }).observe(title);
-    new IntersectionObserver(function (en, io) {
-      if (!en[0].isIntersecting) return;
-      io.disconnect();
-      nums.forEach(function (n, k) { // лента цифр 0…n прокручивается, потом снова остаётся обычный текст
-        var win = document.createElement('span'), tape = document.createElement('span');
-        for (var d = n.to; d >= 0; d--) { var i = document.createElement('i'); i.textContent = d; tape.appendChild(i); }
-        win.className = 'roll'; tape.style.setProperty('--from', -n.to * 0.84 + 'em'); tape.style.setProperty('--t', 1.1 + k * 0.25 + 's');
-        win.appendChild(tape); n.el.replaceChildren(win);
-        var done = function () { n.el.textContent = n.to; }; tape.addEventListener('animationend', done); tape.addEventListener('animationcancel', done);
-      });
-    }, { threshold: 0.35 }).observe(box);
-  }
-
-  /* ---------- Каталог: «Показать все работы» ---------- */
-  function catalog() {
-    var btn = $('[data-more]'), list = $('#items'), items = $$('#items > li'), open = false, move = null;
-    if (!btn) return;
-    function keep() { return innerWidth <= 640 ? 5 : innerWidth <= 900 ? 6 : 9; } // сколько работ видно сразу
-    function short() { var li = items[keep()]; return li.offsetTop - list.offsetTop + li.offsetHeight * 0.72; }
-    function set(animate) {
-      var from = list.offsetHeight;
-      btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Свернуть' : 'Показать все работы';
-      list.classList.toggle('is-short', !open); items.forEach(function (li, k) { li.inert = !open && k >= keep(); });
-      list.classList.add('is-cut'); list.style.height = open ? '' : short() + 'px';
-      if (move) move.cancel();
-      if (animate && !REDUCED && list.animate) {
-        move = list.animate([{ height: from + 'px' }, { height: list.offsetHeight + 'px' }], { duration: 620, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        move.onfinish = function () { move = null; if (open) list.classList.remove('is-cut'); };
-      } else if (open) list.classList.remove('is-cut');
-    }
-    btn.hidden = false; set(false);
-    btn.addEventListener('click', function () { open = !open; set(true); if (!open) $('#services').scrollIntoView({ block: 'nearest' }); });
-    var w = innerWidth; window.addEventListener('resize', function () { if (w !== innerWidth) { w = innerWidth; set(false); } });
-    if (document.fonts) document.fonts.ready.then(function () { set(false); });
-  }
-
-  /* ---------- Всё, что зависит от прокрутки, — один обработчик на кадр ---------- */
-  function onScrollEffects() {
-    var head = $('.header'), top = $('.totop'), tell = story(), box = $('[data-story]'), ticking = false;
-    function run() {
-      ticking = false;
-      var y = window.scrollY, vh = window.innerHeight, edge = !box ? 90 : SMALL.matches ? 24 : box.offsetHeight - 90; // сначала измерения, потом изменения
-      if (tell) tell(y, vh);
-      if (head) { head.classList.toggle('is-past', y > edge); head.classList.toggle('is-away', Boolean(box) && !SMALL.matches && y > Math.max((box.offsetHeight - vh) * 0.72, vh * 0.12) && y <= edge); }
-      if (top) top.classList.toggle('is-on', y > Math.max(800, edge));
-    }
-    function ask() { if (!ticking) { ticking = true; requestAnimationFrame(run); } }
-    window.addEventListener('scroll', ask, { passive: true });
-    window.addEventListener('resize', ask);
-    window.addEventListener('ww:3d', ask); // сцена появилась или остановилась
-    if (top) top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }); });
-    run();
-  }
-
-  /* ---------- Плавающие кнопки не закрывают первый экран, форму и подвал ---------- */
+  /* ---------- Шапка темнеет после первого экрана, кнопки снизу не закрывают форму и подвал ---------- */
   function floating() {
-    var fab = $('.fab'), mbar = $('.mbar'), top = $('.totop'), seen = {};
-    function watch(sel, key, threshold) {
-      var el = $(sel); if (!el) return;
-      new IntersectionObserver(function (en) {
-        seen[key] = en[en.length - 1].isIntersecting;
-        var low = seen.form || seen.footer;
-        if (fab) fab.classList.toggle('is-hidden', Boolean(low || seen.hero));
-        if (top) top.classList.toggle('is-hidden', Boolean(low || seen.hero));
-        if (mbar) mbar.classList.toggle('is-hidden', Boolean(low));
-      }, { threshold: threshold }).observe(el);
-    }
-    watch('.story__pin, .phero', 'hero', 0.3); watch('.order .form-box', 'form', 0.25); watch('.footer__bottom', 'footer', 0);
-    var svc = $('#services'), link = $('.nav a[href$="#services"]');
-    if (svc && link) new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); }, { rootMargin: '-40% 0px -50% 0px' }).observe(svc);
+    var head = $('.header'), bar = $('.mbar'), top = $('.totop'), hero = $('.stage, .phead, .lost'), seen = {};
+    function paint() { var low = seen.form || seen.foot; bar.classList.toggle('is-on', !seen.hero && !low); top.classList.toggle('is-on', !seen.hero && !low); head.classList.toggle('is-solid', !seen.top); }
+    function watch(el, key, opt) { if (el) new IntersectionObserver(function (en) { seen[key] = en[en.length - 1].isIntersecting; paint(); }, opt).observe(el); }
+    seen.hero = seen.top = true;
+    watch(hero, 'hero', { threshold: 0.25 }); watch(hero, 'top', { rootMargin: '-72px 0px 0px' }); watch($('.order__form'), 'form', { threshold: 0.15 }); watch($('.footer__end'), 'foot', {});
+    top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: REDUCED.matches ? 'auto' : 'smooth' }); });
+    var price = $('#price'), link = $('.nav a[href$="#price"]');
+    if (price && link) new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); }, { rootMargin: '-40% 0px -50% 0px' }).observe(price);
   }
 
-  /* ---------- 3D грузим последним: сначала страница, потом украшения ---------- */
-  function scenes() {
-    var src = document.body.dataset.sceneSrc, net = navigator.connection;
-    if (!src || !$('[data-scene], [data-hero3d]') || !window.WebGL2RenderingContext || (net && net.saveData)) return;
-    // видеоускорения нет — считать 3D пришлось бы процессору: страница тормозила бы, поэтому остаётся картинка
-    function fast() {
+  /* ---------- 3D грузим последним: сначала страница, потом живые предметы ---------- */
+  function live() {
+    var main = $('[data-stage-src]'), net = navigator.connection;
+    if (!main || !window.WebGL2RenderingContext || (net && net.saveData)) return still();
+    function still() { var b = $('[data-stage]'); if (b) b.classList.add('is-static'); }
+    function fast() { // без видеоускорения считать 3D пришлось бы процессору: остаётся картинка
       var gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }), x, i, name;
       if (!gl) return false;
       i = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
       x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
       return !/swiftshader|llvmpipe|software|basic render/i.test(name);
     }
-    function add() { if (!fast()) return; var s = document.createElement('script'); s.src = TT.createScriptURL(src); document.body.appendChild(s); }
+    function add() { if (!fast()) return still(); var s = document.createElement('script'); s.src = TT.createScriptURL(main.dataset.stageSrc); s.onerror = still; document.body.appendChild(s); }
     function later() { if (window.requestIdleCallback) requestIdleCallback(add, { timeout: 1200 }); else setTimeout(add, 200); }
     if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     if (framed()) return;
-    var parts = [menu, modalWindow, thanks, formats, reel, facts, catalog, onScrollEffects, floating, scenes];
     $$('input[type="tel"]').forEach(phoneMask);
     $$('form[data-lead-form]').forEach(leadForm);
     $$('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
     // ошибка в одном блоке не должна ломать остальные
-    parts.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+    [menu, stage, modalWindow, thanks, reel, floating, live].forEach(run);
+    window.addEventListener('load', function () { setTimeout(run, 60, clock); }); // часовой пояс браузер подгружает долго, поэтому часы после загрузки
+    function run(fn) { try { fn(); } catch (e) { console.error(e); } }
   });
 })();

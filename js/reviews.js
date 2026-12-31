@@ -24,10 +24,11 @@ var REVIEWS = [
   }
   // ссылка на источник — только http(s), чтобы в href не попал javascript: и подобное
   function safeUrl(u) {
-    try { var x = new URL(String(u || ''), location.href); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
+    if (!u) return '';
+    try { var x = new URL(String(u), location.href); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
   }
   function card(r) {
-    var box = el('article', 'review panel'), n = Math.min(5, Math.max(0, Math.round(Number(r.stars) || 0)));
+    var box = el('article', 'review'), n = Math.min(5, Math.max(0, Math.round(Number(r.stars) || 0)));
     if (n) {
       var stars = el('div', 'review__stars', '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(n));
       stars.setAttribute('role', 'img'); stars.setAttribute('aria-label', 'Оценка ' + n + ' из 5'); box.append(stars);

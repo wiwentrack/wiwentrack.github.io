@@ -9,11 +9,12 @@
 - сам закрывает зависшие соединения;
 - отдаёт защитные заголовки и собственную страницу 404.
 """
-import http.server, os, socketserver, urllib.parse
+import http.server, os, socketserver, sys, urllib.parse
 
-HOST, PORT = "127.0.0.1", 8000
+HOST = "127.0.0.1"
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8000  # другой порт: python3 serve.py 8010
 ROOT = os.path.dirname(os.path.abspath(__file__))
-HIDDEN = ("_build", "serve.py", "readme.md")  # сравниваем без учёта регистра: на Windows и macOS _BUILD и _build — одна папка
+HIDDEN = ("_build", "serve.py", "readme.md", "claude.md")  # сравниваем без учёта регистра: на Windows и macOS _BUILD и _build — одна папка
 HOSTS = ("localhost", "127.0.0.1")
 
 HEADERS = {
