@@ -13,6 +13,7 @@ def svg(body, cls="", fill=False):
 I = {
   "tg": svg('<path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.6l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 3c.9-.3 1.7.2 1.4 1.3z"/>', fill=True),
   "yt": svg('<path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z"/>', fill=True),
+  "bot": svg('<rect x="3.5" y="8" width="17" height="11.5" rx="3"/><path d="M12 8V4.2M9 13v1.6M15 13v1.6"/><circle cx="12" cy="3.2" r="1"/>'),
   "chan": svg('<path d="M3 10v4h3l8 5V5L6 10zM18 8.5a5 5 0 0 1 0 7"/>'),
   "out": svg('<path d="M7 17 17 7M8 7h9v9"/>', "i-out"), "right": svg('<path d="M5 12h13M12 6l6 6-6 6"/>', "i-go"),
   "prev": svg('<path d="m14.5 5-7 7 7 7"/>'), "next": svg('<path d="m9.5 5 7 7-7 7"/>'), "up": svg('<path d="M12 20V5M6 11l6-6 6 6"/>'),
@@ -152,8 +153,11 @@ def order_block(src, p, title="Расскажите, что нужно"):
 def qr(cls=""):
     return f'''<figure class="qr{" " + cls if cls else ""}"><a href="{TG_DM}" target="_blank" rel="noopener" aria-label="Открыть чат @{TG_USER} в Telegram"><img src="{asset("img/qr-telegram.svg")}" alt="QR-код: чат @{TG_USER} в Telegram" width="200" height="200"></a>
   <figcaption><b>Чат со мной</b><span class="by-cam">Наведите камеру телефона, откроется @{TG_USER}</span> <span class="by-tap">Нажмите на код, откроется @{TG_USER}. Или наведите камеру другого телефона</span></figcaption></figure>'''
+def qr_bot():
+    return f'''<figure class="qr"><a href="{BOT_SITE}" target="_blank" rel="noopener" aria-label="Открыть бота @{BOT_USER} в Telegram"><img src="{asset("img/qr-bot.svg")}" alt="QR-код: бот @{BOT_USER} в Telegram" width="200" height="200" loading="lazy"></a>
+  <figcaption><b>Бот для заказов</b><span>Услуги, цены и заявка внутри Telegram: @{BOT_USER}</span></figcaption></figure>'''
 def find_me():
-    rows = [(TG_DM, "tg", "Личные сообщения", f"@{TG_USER}", "Заявки, цена и сроки"), (TG_CH, "chan", "Telegram-канал", "@wiwentrack_money", "Новости и работы"), (YT, "yt", "YouTube", "@wiwentrack_money", "Мои видео")]
+    rows = [(TG_DM, "tg", "Личные сообщения", f"@{TG_USER}", "Вопросы, цена и сроки"), (BOT_SITE, "bot", "Бот для заказов", f"@{BOT_USER}", "Выбрать услугу и оставить заявку"), (TG_CH, "chan", "Telegram-канал", "@wiwentrack_money", "Новости и работы"), (YT, "yt", "YouTube", "@wiwentrack_money", "Мои видео")]
     return '<ul class="find">' + "".join(f'<li>{out(u, f"{I[i]}<b>{n}</b><span>{h}</span><small>{d}</small>{I["out"]}")}</li>' for u, i, n, h, d in rows) + "</ul>"
 def clock(): return f'<p class="clock"><i aria-hidden="true"></i><span>{REPLY}<span data-clock hidden></span></span></p>'
 def reviews_block(limit=0, h="h3"):
@@ -166,7 +170,7 @@ def footer(with_modal=True):
     return f'''<footer class="footer"><div class="wrap">
   <a class="footer__logo" href="index.html" aria-label="Wiwentrack, на главную"><img src="{asset("img/emblem-900.webp")}" alt="" width="900" height="504" loading="lazy" decoding="async"></a>
   <ul class="footer__nav">{links}</ul>
-  <ul class="footer__nav"><li>{out(TG_DM, "Личные сообщения")}</li><li>{out(TG_CH, "Telegram-канал")}</li><li>{out(YT, "YouTube")}</li></ul>
+  <ul class="footer__nav"><li>{out(TG_DM, "Личные сообщения")}</li><li>{out(BOT_SITE, "Бот для заказов")}</li><li>{out(TG_CH, "Telegram-канал")}</li><li>{out(YT, "YouTube")}</li></ul>
   <p class="footer__end"><span>© <span data-year>{TODAY[:4]}</span> Wiwentrack</span><a href="privacy.html">Политика конфиденциальности</a></p>
 </div></footer>
 <div class="mbar">{btn("Заказать", cls="btn btn--red", attrs="data-order")}{out(TG_DM, I["tg"], "mbar__tg", f'aria-label="Написать @{TG_USER} в Telegram"')}</div>
@@ -266,7 +270,7 @@ write("index.html", head("Wiwentrack — логотипы, сайты и кар�
 <section class="way" aria-labelledby="way-title"><div class="wrap"><h2 id="way-title">Как проходит заказ</h2><ol class="way__list">{steps}</ol></div></section>
 {order_block("home", "h")}
 <section class="talk" aria-label="Отзывы и вопросы"><div class="wrap talk__in"><div><h2>Отзывы</h2>{reviews_block(3)}</div><div><h2>Вопросы</h2>{faq()}</div></div></section>
-<section class="links" aria-labelledby="links-title"><div class="wrap"><h2 id="links-title">Где меня найти</h2><div class="links__in">{find_me()}{qr()}</div>{clock()}</div></section>
+<section class="links" aria-labelledby="links-title"><div class="wrap"><h2 id="links-title">Где меня найти</h2><div class="links__in">{find_me()}<div class="codes">{qr()}{qr_bot()}</div></div>{clock()}</div></section>
 </main>
 ''' + footer())
 
@@ -295,7 +299,7 @@ write("reviews.html", head("Отзывы о Wiwentrack — логотипы, с�
 <main id="main">
 {page_top(cr, "Отзывы", "Публикую только настоящие, со ссылкой на автора.", "avatar")}
 <section class="cases cases--reviews"><div class="wrap">{reviews_block(h="h2")}</div></section>
-<section class="links" aria-labelledby="links-title"><div class="wrap"><h2 id="links-title">Где меня найти</h2><div class="links__in">{find_me()}{qr()}</div>{clock()}</div></section>
+<section class="links" aria-labelledby="links-title"><div class="wrap"><h2 id="links-title">Где меня найти</h2><div class="links__in">{find_me()}<div class="codes">{qr()}{qr_bot()}</div></div>{clock()}</div></section>
 </main>
 ''' + footer())
 
@@ -304,7 +308,7 @@ write("contacts.html", head("Контакты Wiwentrack: Telegram, YouTube и �
       ld=[{"@context": "https://schema.org", "@type": "ContactPage", "name": "Контакты Wiwentrack", "url": url_of("contacts.html"), "inLanguage": "ru", "mainEntity": ORG_ID}]) + header("contacts") + f'''
 <main id="main">
 {page_top(cr, "Контакты", "Задачу, срок и цену обсуждаем в личных сообщениях Telegram.", "site")}
-<section class="links links--page" aria-label="Ссылки"><div class="wrap"><div class="links__in">{find_me()}{qr()}</div>{clock()}</div></section>
+<section class="links links--page" aria-label="Ссылки"><div class="wrap"><div class="links__in">{find_me()}<div class="codes">{qr()}{qr_bot()}</div></div>{clock()}</div></section>
 {order_block("contacts", "k", "Или оставьте заявку")}
 </main>
 ''' + footer())
@@ -324,7 +328,7 @@ write("privacy.html", head("Политика конфиденциальност�
   <p>Форма не отправляет данные на сервер Сайта. Она открывает Telegram с готовым текстом, и сообщение аккаунту {out(TG_DM, "@" + TG_USER)} отправляете вы сами. Дальше действуют правила мессенджера Telegram. До закрытия вкладки имя и текст заявки остаются в памяти вашего браузера, чтобы показать их на странице «Спасибо».</p>
   <p>Сайт не использует cookie, рекламные метки и сервисы аналитики.</p>
   <h3>Бот и приложение в Telegram</h3>
-  <p>Если вы заказываете через бота @{BOT_USER}, он пересылает мне выбранные услуги, ваш текст, имя и имя пользователя из профиля Telegram, номер аккаунта и метку ссылки, по которой вы пришли (например, «YouTube»). Телефон бот не спрашивает. Программа бота работает на серверах Cloudflare и не ведёт базу данных: заявка сразу уходит в мой чат и остаётся в переписке с ботом у вас.</p>
+  <p>Если вы заказываете через бота {out(BOT_URL, "@" + BOT_USER)}, он пересылает мне выбранные услуги, ваш текст, имя и имя пользователя из профиля Telegram, номер аккаунта и метку ссылки, по которой вы пришли (например, «YouTube»). Телефон бот не спрашивает. Программа бота работает на серверах Cloudflare и не ведёт базу данных: заявка сразу уходит в мой чат и остаётся в переписке с ботом у вас.</p>
   <h2>5. Передача третьим лицам</h2>
   <p>Я не продаю и не передаю ваши данные третьим лицам, кроме случаев, предусмотренных законом, и сервисов, без которых Сайт и переписка не работают: хостинга и Telegram.</p>
   <h2>6. Хранение и защита</h2>
