@@ -15,4 +15,6 @@ python3 serve.py
 python3 _build/build.py
 ```
 
+Запустить Telegram-бота: [_build/bot/README.md](_build/bot/README.md).
+
 Всё остальное (стиль, цвета, 3D, проверки, безопасность, история) описано в [CLAUDE.md](CLAUDE.md).
